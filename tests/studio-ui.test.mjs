@@ -665,3 +665,16 @@ test("IDs, elementos originais e handlers sobrevivem ao reposicionamento dos con
     assert.equal(projectEvents.get(node.id), 1, `#${node.id} mantém o handler já registrado`);
   });
 });
+
+test("a altura da barra institucional é medida novamente sem alterar a etapa ou reabrir Planejar", (t) => {
+  const { document, window } = installBrowserStubs(t);
+  const footer = document.querySelector(".site-footer");
+  click(window, document.querySelector('[data-studio-stage="project"]'));
+  for (const height of [132, 154]) {
+    footer.getBoundingClientRect = () => ({ height });
+    window.dispatchEvent(new window.Event("resize"));
+    assert.equal(document.documentElement.style.getPropertyValue("--studio-footer-height"), `${height}px`);
+    assert.equal(document.body.dataset.studioView, "project");
+    assert.equal(document.getElementById("studio-plan-substeps").hidden, true);
+  }
+});
