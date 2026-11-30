@@ -25,7 +25,7 @@ test("barra institucional reúne IFSC, autoria e INOVALAB fora das áreas de con
   const ecosystemLabel = footer.querySelector(".studio-footer-ecosystem-name");
   assert.equal(ecosystemLabel.textContent, "Class");
   assert.equal(ecosystemLabel.tagName, "EM");
-  assert.match(footer.querySelector(".studio-footer-meta > span").textContent, /Parte do Ecossistema Digital de Aprendizagem Class/);
+  assert.match(footer.querySelector(".studio-footer-meta > span").textContent, /O ClassAuthor integra o Ecossistema Digital de Aprendizagem Class/);
   assert.doesNotMatch(footer.textContent, /versão de teste|Compatível com ClassAtelier/i);
   const css = readFileSync(new URL("../public/studio-ui.css", import.meta.url), "utf8");
   assert.match(css, /\.studio-footer-author,\s*\.studio-footer-ecosystem-name\s*\{[^}]*color:\s*var\(--coral\)[^}]*font-family:\s*var\(--display-font, Georgia, "Times New Roman", serif\)[^}]*font-style:\s*italic/);
