@@ -262,6 +262,10 @@ body.studio-ready .navigation-column.is-collapsed .navigation-drawer-toggle { po
 .studio-storage { margin-top: 26px; border-top: 1px solid var(--line); padding-top: 16px; }
 .studio-storage > summary { display: flex; justify-content: space-between; gap: 6px; padding: 8px 5px; color: #5c6a7d; font-size: 11px; font-weight: 600; cursor: pointer; list-style: none; }
 .studio-storage > summary::-webkit-details-marker { display: none; }
+body.studio-ready .studio-project-draft-recovery:not(.hidden) { display: flex; flex-direction: column; align-items: stretch; gap: 10px; margin: 16px 0 18px; padding: 12px; }
+.studio-project-draft-recovery .recovery-actions { display: flex; flex-direction: column; align-items: stretch; gap: 6px; }
+.studio-project-draft-recovery .button { min-height: 38px; width: 100%; padding: 7px; font-size: 10px; }
+body.welcome-active .studio-project-draft-recovery { display: none !important; }
 body.studio-ready #recovery-dock { position: static; top: auto; left: auto; transform: none; display: flex; flex-direction: column; gap: 9px; width: 100% !important; max-width: none; padding: 8px 0 0; margin: 0; border: 0; border-radius: 0; box-shadow: none; background: none; pointer-events: auto; }
 body.studio-ready #recovery-dock.hidden { display: none; }
 body.studio-ready .recovery-menu-label { display: none; }

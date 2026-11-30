@@ -366,6 +366,8 @@ test("Projeto reúne pasta, backup, recuperação e estilo sem remover os contro
   const { document, window, navigation } = installBrowserStubs(t);
   const projectButton = document.querySelector('[data-studio-stage="project"]');
   const projectTools = document.getElementById("studio-project-tools");
+  const projectFiles = projectTools.querySelector(".studio-project-files");
+  const draftRecovery = document.getElementById("draft-recovery");
   const storage = document.querySelector(".studio-storage");
   const dock = document.getElementById("recovery-dock");
   const styleButton = document.getElementById("style-button");
@@ -378,6 +380,11 @@ test("Projeto reúne pasta, backup, recuperação e estilo sem remover os contro
   assert.ok(projectTools.classList.contains("studio-hidden"), "a nova área não substitui Planejar ao abrir o workspace");
   assert.equal(storage.closest("#studio-project-tools"), projectTools);
   assert.equal(dock.parentElement, storage);
+  assert.ok(draftRecovery.parentElement === projectFiles, "o cartão de retomada fica no topo da área de arquivos, fora do rodapé que encobre o disclosure");
+  assert.ok([...projectFiles.children].indexOf(draftRecovery) < [...projectFiles.children].indexOf(storage), "o cartão de retomada vem antes da seção expansível de arquivos");
+  assert.ok(draftRecovery.closest(".studio-storage") === null, "o botão de retomada não fica preso dentro de Arquivos e recuperação");
+  assert.ok(draftRecovery.classList.contains("studio-project-draft-recovery"));
+  assert.equal(document.getElementById("restore-draft-button").closest(".studio-project-draft-recovery"), draftRecovery);
   assert.equal(projectFolder.closest("#studio-project-tools"), projectTools);
   assert.equal(backupButton.closest("#studio-project-tools"), projectTools);
   assert.equal(restoreDraft.closest("#studio-project-tools"), projectTools);

@@ -86,6 +86,7 @@ export function initializeStudio() {
   const storage = document.createElement("details");
   storage.className = "studio-storage";
   storage.innerHTML = `<summary>Arquivos e recuperação <span aria-hidden="true">⌄</span></summary>`;
+  const draftRecovery = $("#draft-recovery");
   const dock = $("#recovery-dock");
   if (dock) storage.append(dock);
   const projectTools = document.createElement("section");
@@ -96,6 +97,10 @@ export function initializeStudio() {
   const projectFiles = document.createElement("article");
   projectFiles.className = "studio-project-card studio-project-files";
   projectFiles.innerHTML = `<p class="eyebrow">PASTA E RECUPERAÇÃO</p><h3>Seus arquivos, sob seu controle.</h3><p>Crie ou abra a pasta do projeto, baixe um backup e retome um rascunho salvo.</p>`;
+  if (draftRecovery) {
+    draftRecovery.classList.add("studio-project-draft-recovery");
+    projectFiles.append(draftRecovery);
+  }
   projectFiles.append(storage);
   const projectPreferences = document.createElement("article");
   projectPreferences.className = "studio-project-card studio-project-preferences";
