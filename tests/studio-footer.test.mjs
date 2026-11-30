@@ -43,7 +43,8 @@ test("a barra fina permanece disponível desde a capa e reserva espaço abaixo d
   assert.equal(footer.classList.contains("hidden"), false);
   assert.doesNotMatch(css, /body\.welcome-active \.site-footer\s*[,\{]/);
   assert.match(css, /body \.site-footer\s*\{[^}]*position:\s*fixed/);
-  assert.match(css, /body \.site-footer\s*\{[^}]*min-height:\s*36px/);
+  assert.match(css, /body \.site-footer\s*\{[^}]*min-height:\s*44px/);
+  assert.match(css, /\.studio-footer-line\s*\{[^}]*min-height:\s*31px/);
   assert.match(css, /body\.welcome-active \.welcome-screen\s*\{[^}]*padding-bottom:[^}]*--studio-footer-height/);
   assert.match(css, /body\.welcome-active \.welcome-hero-footer\s*\{[^}]*display:\s*none/);
 });

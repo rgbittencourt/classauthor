@@ -672,7 +672,7 @@ test("a altura da barra institucional é medida novamente sem alterar a etapa ou
   click(window, document.querySelector('[data-studio-stage="project"]'));
   for (const welcomeActive of [true, false]) {
     document.body.classList.toggle("welcome-active", welcomeActive);
-    for (const height of [36, 70]) {
+    for (const height of [44, 82]) {
       footer.getBoundingClientRect = () => ({ height });
       window.dispatchEvent(new window.Event("resize"));
       assert.equal(document.documentElement.style.getPropertyValue("--studio-footer-height"), `${height}px`, welcomeActive ? "altura reservada na capa" : "altura reservada no workspace");
