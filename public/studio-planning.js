@@ -72,5 +72,6 @@ export function partitionPlanningSectors(sectors) {
 
 export function planningStepForField(field) {
   if (field?.id === "practice-enabled") return PLAN_STEPS.findIndex((step) => step.id === "practice");
-  return PLAN_STEPS.findIndex((step) => step.id === field?.closest("[data-planning-step]")?.dataset.planningStep);
+  const chunk = field?.closest(".studio-planning-chunk[data-planning-step]");
+  return PLAN_STEPS.findIndex((step) => step.id === chunk?.dataset.planningStep);
 }

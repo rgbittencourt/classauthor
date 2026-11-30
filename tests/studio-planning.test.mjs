@@ -116,3 +116,15 @@ test("validação/foco mapeia os campos para os passos corretos, inclusive prát
   assert.equal(planningStepForField(document.getElementById("videos")), 10);
   assert.equal(planningStepForField(document.getElementById("image-links")), 11);
 });
+
+test("controles do Projeto não herdam o passo ativo global do body", () => {
+  const { document } = fixture();
+  document.body.dataset.planningStep = "course";
+  const projectTools = document.createElement("section");
+  projectTools.className = "studio-project-tools";
+  projectTools.innerHTML = '<button id="save-backup-button" type="button">Baixar backup</button><button id="project-folder-choose" type="button">Criar pasta do projeto</button>';
+  document.getElementById("course-form").append(projectTools);
+
+  assert.equal(planningStepForField(document.getElementById("save-backup-button")), -1);
+  assert.equal(planningStepForField(document.getElementById("project-folder-choose")), -1);
+});
