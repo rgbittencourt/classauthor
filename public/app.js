@@ -1,4 +1,4 @@
-import { initializeStudio } from "./studio-ui.js?v=20261130-institutional-footer";
+import { initializeStudio } from "./studio-ui.js?v=20261130-thin-footer-cover";
 import { toStudentLesson, toGeneratorWeek } from "./student-export.js";
 import { normalizeAbntCitation, sortReferencesAbnt, abntIssues } from "./abnt.js";
 import { parseSavedWeek, planPlacement } from "./week-import.js";

@@ -670,11 +670,14 @@ test("a altura da barra institucional é medida novamente sem alterar a etapa ou
   const { document, window } = installBrowserStubs(t);
   const footer = document.querySelector(".site-footer");
   click(window, document.querySelector('[data-studio-stage="project"]'));
-  for (const height of [132, 154]) {
-    footer.getBoundingClientRect = () => ({ height });
-    window.dispatchEvent(new window.Event("resize"));
-    assert.equal(document.documentElement.style.getPropertyValue("--studio-footer-height"), `${height}px`);
-    assert.equal(document.body.dataset.studioView, "project");
-    assert.equal(document.getElementById("studio-plan-substeps").hidden, true);
+  for (const welcomeActive of [true, false]) {
+    document.body.classList.toggle("welcome-active", welcomeActive);
+    for (const height of [36, 70]) {
+      footer.getBoundingClientRect = () => ({ height });
+      window.dispatchEvent(new window.Event("resize"));
+      assert.equal(document.documentElement.style.getPropertyValue("--studio-footer-height"), `${height}px`, welcomeActive ? "altura reservada na capa" : "altura reservada no workspace");
+      assert.equal(document.body.dataset.studioView, "project");
+      assert.equal(document.getElementById("studio-plan-substeps").hidden, true);
+    }
   }
 });
