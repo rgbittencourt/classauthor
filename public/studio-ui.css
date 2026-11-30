@@ -542,7 +542,8 @@ body.studio-ready .site-footer .studio-footer-kicker { font-family: var(--sans);
 body.studio-ready .site-footer .studio-footer-signature > span { font-family: var(--sans); text-align: left; color: #e5ddca; font-size: 9px; font-weight: 600; letter-spacing: .03em; }
 .studio-footer-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 3px 9px; margin: 0; padding-left: 12px; border-left: 1px solid #827c6d; font-size: 10px; line-height: 1.4; }
 body.studio-ready .site-footer .studio-footer-meta > span { font-family: var(--sans); text-align: left; }
-.studio-footer-ecosystem-name { color: var(--coral); font-style: italic; }
+.studio-footer-author,
+.studio-footer-ecosystem-name { color: var(--coral); font-family: var(--display-font, Georgia, "Times New Roman", serif); font-style: italic; }
 .studio-footer-meta a { color: #dbc18b; font-weight: 600; text-decoration: none; text-underline-offset: 3px; white-space: nowrap; }
 .studio-footer-meta a:hover { text-decoration: underline; }
 .studio-footer-meta a:focus-visible { outline: 2px solid #dbc18b; outline-offset: 3px; border-radius: 2px; }
