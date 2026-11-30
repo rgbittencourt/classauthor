@@ -1,3 +1,4 @@
+import { initialStudioView, initializeStudio } from "./studio-ui.js?v=20261130-project-first";
 import { toStudentLesson, toGeneratorWeek } from "./student-export.js";
 import { normalizeAbntCitation, sortReferencesAbnt, abntIssues } from "./abnt.js";
 import { parseSavedWeek, planPlacement } from "./week-import.js";
@@ -13,6 +14,7 @@ import { FIGURE_KIND_LABEL, figureStatusList } from "./figure-suggestions.js";
 import { SOURCE_USAGES, deleteSourceDoc, hasSourceDoc, importSourceFile, sourceExcerptsForWeek } from "./source-materials.js";
 import { deepLocalizeUnit, localizeUnitText } from "./unit-text.js";
 import { ownKeys, installKeyFetch, openKeysModal } from "./own-keys.js";
+import { planningOnlyAfterKeyChange, serverAiAvailable } from "./session-ai.js?v=20261130-session-ai";
 import { DRAFT_FILE, chooseProjectFolder, folderPermission, folderSupported, forgetProjectFolder, loadProjectFolder, openExistingProjectFolder, projectFolder, readFromProjectFolder, saveToProjectFolder, SUBFOLDERS } from "./project-folder.js";
 import { applyAdjustment, applyRewrite, approveWeek, bridgesBefore, canGenerateNext, dismissIssue, emptyFlow, normalizeFlow, recordGenerated, weekFlowStatus } from "./step-flow.js";
 import { methodologyDecisionGuide } from "./methodology-decision.js";
@@ -145,6 +147,8 @@ let saveTimer = null;
 let aiActivityHideTimer = null;
 let aiActionBusy = false;
 let aiConfigured = !isGitHubPages;
+let planningOnlySession = false;
+let studioUi = null;
 const AI_ACTION_IDS = ["assist-button", "generate-button", "recalculate-button", "regenerate-week-button"];
 
 function syncRecoveryLayout() {
@@ -242,7 +246,7 @@ function enhanceLayout() {
   const actions = document.createElement("section");
   actions.className = "sidebar-actions";
   actions.innerHTML = '<p class="sidebar-label">AÇÕES DO PROJETO</p>';
-  ["assist-button", "generate-button", "recalculate-button", "alignment-map-button", "rubrics-button", "style-button", "ficha-button", "teacher-pdf-button", "zip-button"].forEach((id) => {
+  ["assist-button", "generate-button", "recalculate-button", "alignment-map-button", "rubrics-button", "style-button", "ficha-button", "production-sheet-button", "teacher-pdf-button", "zip-button"].forEach((id) => {
     const button = $("#" + id);
     if (!button) return;
     // O seletor do fluxo semana a semana fica logo acima do botão de gerar.
@@ -557,9 +561,11 @@ function enterWorkspace() {
     updateDraftRecoveryCard(draft);
   }
   else {
+    updateDraftRecoveryCard(null);
     showRecoveryDock(true);
     setSaveStatus("Backup e recuperação", "Nenhum rascunho automático foi encontrado. Use Restaurar backup para importar um arquivo salvo.", "success");
   }
+  studioUi?.reset(initialStudioView({ hasWeeks: state.weeks.length > 0, hasRecoverableDraft: Boolean(draft) }));
   updateAcademicInheritance();
   updateSummary();
   updateProgress();
@@ -572,7 +578,7 @@ function initializeWelcome() {
   hideRecoveryDock();
 }
 
-async function enterFromWelcome(event) {
+async function enterFromWelcome(event, { planningOnly = false } = {}) {
   event.preventDefault();
   const author = $("#welcome-author")?.value.trim() || "";
   const institution = $("#welcome-institution")?.value.trim() || "";
@@ -584,19 +590,25 @@ async function enterFromWelcome(event) {
     return;
   }
   // Sem o código de acesso: a pessoa usa as próprias chaves de API (IA e YouTube).
-  if (!accessCode.trim() && !ownKeys.has() && !isGitHubPages && (serverHealth.accessRequired || !serverHealth.aiConfigured)) {
+  if (!planningOnly && !accessCode.trim() && !ownKeys.has() && !isGitHubPages && (serverHealth.accessRequired || !serverHealth.aiConfigured)) {
     const saved = await openKeysModal({ required: true });
     if (!saved) return;
   }
   $("#author").value = author;
   $("#institution").value = institution;
-  $("#access-code").value = accessCode;
+  $("#access-code").value = planningOnly ? "" : accessCode;
+  planningOnlySession = planningOnly && !ownKeys.has();
+  if (planningOnly && !ownKeys.has()) {
+    aiConfigured = false;
+    refreshAiButtonAvailability();
+  }
   enterWorkspace();
 }
 
 // Estado do app quando a pessoa usa a própria chave: IA liberada, preço do modelo dela e aviso no cabeçalho.
 function applyOwnKeyState() {
   if (!ownKeys.has()) return;
+  planningOnlySession = planningOnlyAfterKeyChange(planningOnlySession, ownKeys.has());
   aiConfigured = true;
   if (ownKeys.pricing()) aiPricing = ownKeys.pricing();
   updateCostChip();
@@ -688,10 +700,13 @@ function startNewProject(event) {
   document.body.classList.remove("welcome-active");
   document.body.classList.add("workspace-active");
   document.documentElement.classList.add("workspace-active");
+  const draft = readDraft();
+  studioUi?.reset(initialStudioView({ hasRecoverableDraft: Boolean(draft) }));
   stabilizeWorkspaceLayout();
-  if (readDraft()) {
+  if (draft) {
     offerDraftRecovery();
   } else {
+    updateDraftRecoveryCard(null);
     showRecoveryDock(true);
     setSaveStatus("Novo projeto iniciado", "Nenhum rascunho automático foi encontrado nesta sessão. Use Restaurar backup para importar um arquivo salvo.", "success");
   }
@@ -702,6 +717,7 @@ function exitSession() {
   if (currentSnapshot() && !window.confirm("Voltar à capa e trocar o usuário, a instituição ou o código? O planejamento atual será removido deste navegador.")) return;
   clearTimeout(saveTimer);
   saveTimer = null;
+  planningOnlySession = false;
   safeStorageRemove();
   ownKeys.clear();
   resetDisciplineForm(false);
@@ -1838,6 +1854,7 @@ function setBusy(button, busy, label) {
 
 function refreshAiButtonAvailability() {
   if (aiActionBusy) return;
+  if (planningOnlySession && !ownKeys.has()) aiConfigured = false;
   const assist = $("#assist-button");
   const generateButton = $("#generate-button");
   const recalculate = $("#recalculate-button");
@@ -2439,7 +2456,7 @@ function persistFicha() {
 }
 
 function openFicha() {
-  if (!state.weeks?.some((lesson) => lesson?.lessonPlan)) { showError("Gere pelo menos uma semana para montar a ficha da disciplina."); return; }
+  if (!state.weeks?.some((lesson) => lesson?.lessonPlan)) { showError("Gere pelo menos uma semana para montar o Plano de Ensino."); return; }
   if (!state.ficha) state.ficha = fichaBase();
   renderFichaForm(state.ficha);
   $("#ficha-modal").classList.remove("hidden");
@@ -4375,7 +4392,7 @@ async function loadHealth() {
       const data = await response.json();
       if (!data || data.ok === false) throw new Error("health inválido");
       serverHealth = { accessRequired: Boolean(data.accessRequired), aiConfigured: Boolean(data.aiConfigured) };
-      aiConfigured = Boolean(data.aiConfigured);
+      aiConfigured = serverAiAvailable(data.aiConfigured, planningOnlySession);
       aiPricing = data.pricing || null;
       updateCostChip();
       status.innerHTML = `<span class="status-dot ${data.aiConfigured ? "online" : "warning"}"></span>${data.aiConfigured ? (data.accessRequired ? "IA configurada · acesso protegido" : "IA configurada") : `modo exemplo · chave pendente${data.missingKey ? ` (${data.missingKey}${data.environment ? ` não definida no ambiente ${data.environment}` : ""})` : ""}`}${data.aiConfigured && data.resourceResearch && !data.youtubeConfigured ? " · vídeos aguardando chave" : ""}`;
@@ -4504,7 +4521,7 @@ $("#ficha-button")?.addEventListener("click", openFicha);
 $("#close-ficha-modal")?.addEventListener("click", closeFicha);
 $("#ficha-close-button")?.addEventListener("click", closeFicha);
 $("#ficha-docx-button")?.addEventListener("click", downloadFicha);
-$("#ficha-reset-button")?.addEventListener("click", () => { if (!window.confirm("Descartar o que você editou na ficha e montar de novo a partir do planejamento?")) return; state.ficha = fichaBase(); renderFichaForm(state.ficha); scheduleSave(); });
+$("#ficha-reset-button")?.addEventListener("click", () => { if (!window.confirm("Descartar o que você editou no Plano de Ensino e montar de novo a partir do planejamento?")) return; state.ficha = fichaBase(); renderFichaForm(state.ficha); scheduleSave(); });
 $("#ficha-body")?.addEventListener("input", persistFicha);
 $("#ficha-body")?.addEventListener("change", (event) => {
   // Referência editada na ficha: nada é corrigido sozinho; a correção e a ordenação só acontecem no botão «Organizar lista».
@@ -4747,3 +4764,7 @@ initializeWelcome();
 enhanceLayout();
 toggleEducationIdentity(); renderResourcePlanWeeks(); renderMethodologyWeeks(); updateMethodologyHints(); updateBloomMeter(); applyUnitToUi(); renderCompositionPlanWeeks(); toggleCalendar(); togglePractice(); updateAcademicInheritance(); updateSummary(); updateProgress(); offerDraftRecovery(); loadHealth();
 
+
+// O estúdio reorganiza os próprios nós só depois que todos os handlers estão ligados.
+studioUi = initializeStudio();
+$("#welcome-explore-button")?.addEventListener("click", (event) => enterFromWelcome(event, { planningOnly: true }));
