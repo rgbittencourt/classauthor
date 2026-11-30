@@ -373,6 +373,8 @@ test("Projeto reúne pasta, backup, recuperação e estilo sem remover os contro
   const styleButton = document.getElementById("style-button");
   const projectFolder = document.getElementById("project-folder-bar");
   const backupButton = document.getElementById("save-backup-button");
+  const restoreBackupButton = document.getElementById("restore-backup-button");
+  const restoreBackupAction = projectFiles.querySelector(".studio-project-backup-restore");
   const restoreDraft = document.getElementById("restore-draft-button");
 
   assert.ok(projectButton);
@@ -382,6 +384,10 @@ test("Projeto reúne pasta, backup, recuperação e estilo sem remover os contro
   assert.equal(dock.parentElement, storage);
   assert.ok(draftRecovery.parentElement === projectFiles, "o cartão de retomada fica no topo da área de arquivos, fora do rodapé que encobre o disclosure");
   assert.ok([...projectFiles.children].indexOf(draftRecovery) < [...projectFiles.children].indexOf(storage), "o cartão de retomada vem antes da seção expansível de arquivos");
+  assert.equal(restoreBackupButton.parentElement, restoreBackupAction);
+  assert.equal(restoreBackupAction.parentElement, projectFiles);
+  assert.ok([...projectFiles.children].indexOf(restoreBackupAction) < [...projectFiles.children].indexOf(storage), "Restaurar backup fica visível em Projeto, fora da seção expansível");
+  assert.equal(restoreBackupButton.closest(".studio-storage"), null);
   assert.ok(draftRecovery.closest(".studio-storage") === null, "o botão de retomada não fica preso dentro de Arquivos e recuperação");
   assert.ok(draftRecovery.classList.contains("studio-project-draft-recovery"));
   assert.equal(document.getElementById("restore-draft-button").closest(".studio-project-draft-recovery"), draftRecovery);
@@ -391,7 +397,7 @@ test("Projeto reúne pasta, backup, recuperação e estilo sem remover os contro
   assert.equal(styleButton.closest(".studio-project-preferences"), projectTools.querySelector(".studio-project-preferences"));
   assert.equal(navigation.querySelector(".studio-storage"), null);
   assert.equal(navigation.querySelector("#style-button"), null);
-  assert.equal(document.getElementById("restore-backup-button").closest(".studio-import-tools"), document.querySelector(".studio-import-tools"));
+  assert.equal(restoreBackupButton.closest(".studio-import-tools"), null);
   assert.equal(document.getElementById("open-week-button").closest(".studio-import-tools"), document.querySelector(".studio-import-tools"));
 
   click(window, document.querySelector('[data-studio-stage="plan"]'));
@@ -570,8 +576,13 @@ test("Revisar, Exportar e Importar ocultam subetapas; voltar a Planejar conserva
   assert.equal(document.body.dataset.studioView, "import");
   assert.ok(progress.classList.contains("studio-hidden"));
   assert.ok(importTools && !importTools.classList.contains("studio-hidden"));
-  assert.equal(document.getElementById("restore-backup-button").closest(".studio-import-tools"), importTools);
+  assert.equal(document.getElementById("restore-backup-button").closest(".studio-import-tools"), null);
   assert.equal(document.getElementById("open-week-button").closest(".studio-import-tools"), importTools);
+  assert.equal(importTools.querySelector("h2").textContent, "Importar uma aula salva");
+  assert.match(importTools.querySelector("p").textContent, /restaurar um backup completo.*área Projeto/);
+  assert.equal(document.querySelector('[data-studio-stage="import"] small').textContent, "Aulas salvas");
+  assert.equal(document.getElementById("studio-task-title").textContent, "Abra uma aula salva do ClassAuthor.");
+  assert.match(document.getElementById("studio-task-description").textContent, /restaurar um backup completo.*área Projeto/);
 
   click(window, document.querySelector('[data-studio-stage="plan"]'));
   assert.equal(document.body.dataset.studioView, "plan");
@@ -677,9 +688,6 @@ test("IDs, elementos originais e handlers sobrevivem ao reposicionamento dos con
   nodes.export.addEventListener("click", () => { events.export += 1; });
   nodes.restore.addEventListener("click", () => { events.restore += 1; });
   nodes.openWeek.addEventListener("click", () => { events.openWeek += 1; });
-  const projectNodes = ["project-folder-choose", "project-folder-reconnect", "project-folder-open", "project-folder-forget", "save-backup-button", "restore-draft-button", "discard-draft-button", "style-button"].map((id) => document.getElementById(id));
-  const projectEvents = new Map(projectNodes.map((node) => [node.id, 0]));
-  projectNodes.forEach((node) => node.addEventListener("click", () => projectEvents.set(node.id, projectEvents.get(node.id) + 1)));
   // Reutiliza o DOM acima no setup de browser: evita recriar ou substituir os nós sob teste.
   const previous = new Map(["document", "window", "MutationObserver", "ResizeObserver", "requestAnimationFrame"].map((key) => [key, Object.prototype.hasOwnProperty.call(globalThis, key) ? globalThis[key] : undefined]));
   const frames = [];
@@ -710,7 +718,8 @@ test("IDs, elementos originais e handlers sobrevivem ao reposicionamento dos con
   assert.equal(nodes.assist.closest(".studio-assist-row") != null, true);
   assert.equal(nodes.generate.closest(".studio-generation-area") != null, true);
   assert.equal(nodes.export.closest(".studio-export-tools") != null, true);
-  assert.equal(nodes.restore.closest(".studio-import-tools") != null, true);
+  assert.equal(nodes.restore.closest(".studio-import-tools"), null);
+  assert.equal(nodes.restore.closest("#studio-project-tools") != null, true);
   assert.equal(nodes.openWeek.closest(".studio-import-tools") != null, true);
 
   click(window, nodes.assist);
@@ -720,6 +729,9 @@ test("IDs, elementos originais e handlers sobrevivem ao reposicionamento dos con
   click(window, nodes.restore);
   click(window, nodes.openWeek);
   assert.deepEqual(events, { assist: 1, input: 1, generate: 1, export: 1, restore: 1, openWeek: 1 });
+  const projectNodes = ["project-folder-choose", "project-folder-reconnect", "project-folder-open", "project-folder-forget", "save-backup-button", "restore-backup-button", "restore-draft-button", "discard-draft-button", "style-button"].map((id) => document.getElementById(id));
+  const projectEvents = new Map(projectNodes.map((node) => [node.id, 0]));
+  projectNodes.forEach((node) => node.addEventListener("click", () => projectEvents.set(node.id, projectEvents.get(node.id) + 1)));
   click(window, document.querySelector('[data-studio-stage="project"]'));
   projectNodes.forEach((node) => {
     assert.equal(node.closest("#studio-project-tools"), document.getElementById("studio-project-tools"), `#${node.id} permanece em Projeto`);

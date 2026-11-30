@@ -1,4 +1,4 @@
-import { PLAN_GROUPS, PLAN_STEPS, partitionPlanningSectors, planningStepForField } from "./studio-planning.js?v=20261130-project-focus-fix";
+import { PLAN_GROUPS, PLAN_STEPS, partitionPlanningSectors, planningStepForField } from "./studio-planning.js?v=20261130-project-backup-restore";
 
 // A apresentação muda; os controles e renderizadores do ClassAuthor continuam donos dos dados.
 export function initialStudioView({ hasWeeks = false } = {}) {
@@ -23,6 +23,7 @@ export function initializeStudio() {
   const journey = document.createElement("div");
   journey.className = "studio-journey-bar";
   journey.innerHTML = `<nav class="studio-stage-track" aria-label="Etapas da autoria"><button type="button" class="studio-stage" data-studio-stage="project" aria-controls="studio-project-tools"><span class="stage-number">01</span><span><strong>Projeto</strong><small>Arquivos · recuperação</small></span></button><button type="button" class="studio-stage" data-studio-stage="plan" aria-controls="studio-plan-substeps"><span class="stage-number">02</span><span><strong>Planejar</strong><small>4 etapas · 13 passos</small></span></button><button type="button" class="studio-stage" data-studio-stage="review"><span class="stage-number">03</span><span><strong>Revisar</strong><small>Aulas · alinhamento · rubricas</small></span></button><button type="button" class="studio-stage" data-studio-stage="export"><span class="stage-number">04</span><span><strong>Exportar</strong><small>Plano de Ensino · materiais</small></span></button><button type="button" class="studio-stage" data-studio-stage="import" aria-controls="studio-import-tools"><span class="stage-number">05</span><span><strong>Importar</strong><small>Backups · aulas salvas</small></span></button><span class="studio-step-status" id="studio-step-status"></span></nav>`;
+  journey.querySelector('[data-studio-stage="import"] small').textContent = "Aulas salvas";
   $(".workspace-grid").before(journey);
 
   const intro = $(".intro");
@@ -81,8 +82,9 @@ export function initializeStudio() {
   }
   const reviewTools = makeTools("studio-review-tools", "Ferramentas de revisão", "Acesse aqui o Mapa de Alinhamento, as Rubricas de Avaliação e as ações de revisão, conforme o conteúdo fica disponível.", ["recalculate-button", "alignment-map-button", "rubrics-button"]);
   const exportTools = makeTools("studio-export-tools", "Central de entrega", "Baixe o Plano de Ensino, o pacote do curso, os materiais docentes e a planilha audiovisual. Os arquivos de cada aula continuam nos cartões abaixo.", ["zip-button", "teacher-pdf-button", "ficha-button", "production-sheet-button"]);
-  const importTools = makeTools("studio-import-tools", "Importar um backup ou uma aula", "Restaure um backup do ClassAuthor ou abra uma semana já salva. Os controles originais e seus formatos foram mantidos.", ["restore-backup-button", "open-week-button"]);
+  const importTools = makeTools("studio-import-tools", "Importar uma aula salva", "Abra um arquivo de semana do ClassAuthor salvo neste computador. Para restaurar um backup completo, use Restaurar backup na área Projeto.", ["open-week-button"]);
   importTools.id = "studio-import-tools";
+  const restoreBackupButton = $("#restore-backup-button");
   const storage = document.createElement("details");
   storage.className = "studio-storage";
   storage.innerHTML = `<summary>Arquivos e recuperação <span aria-hidden="true">⌄</span></summary>`;
@@ -96,10 +98,17 @@ export function initializeStudio() {
   const projectGrid = projectTools.querySelector(".studio-project-grid");
   const projectFiles = document.createElement("article");
   projectFiles.className = "studio-project-card studio-project-files";
-  projectFiles.innerHTML = `<p class="eyebrow">PASTA E RECUPERAÇÃO</p><h3>Seus arquivos, sob seu controle.</h3><p>Crie ou abra a pasta do projeto, baixe um backup e retome um rascunho salvo.</p>`;
+  projectFiles.innerHTML = `<p class="eyebrow">PASTA E RECUPERAÇÃO</p><h3>Seus arquivos, sob seu controle.</h3><p>Crie ou abra a pasta do projeto, baixe ou restaure um backup e retome um rascunho salvo.</p>`;
   if (draftRecovery) {
     draftRecovery.classList.add("studio-project-draft-recovery");
     projectFiles.append(draftRecovery);
+  }
+  if (restoreBackupButton) {
+    const restoreBackupAction = document.createElement("div");
+    restoreBackupAction.className = "studio-project-backup-restore";
+    restoreBackupAction.innerHTML = `<div><strong>Já tem um backup salvo?</strong><small>Procure no disco o arquivo .json do ClassAuthor para restaurar o planejamento.</small></div>`;
+    restoreBackupAction.append(restoreBackupButton);
+    projectFiles.append(restoreBackupAction);
   }
   projectFiles.append(storage);
   const projectPreferences = document.createElement("article");
@@ -245,8 +254,8 @@ export function initializeStudio() {
     hide(results, planning || view === "import" || view === "project" || !hasResults());
     hide(empty, planning || view === "import" || view === "project" || hasResults());
     if (!planning && hasResults()) { results.open = true; $("#results-weeks").open = true; }
-    $("#studio-task-title").textContent = planning ? allSectors ? "Seu briefing completo." : step.title : view === "review" ? "Revise antes de liberar." : view === "export" ? "Do seu curso à sala de aula." : view === "import" ? "Traga um projeto ou uma aula salva." : "Cuide dos arquivos do seu projeto.";
-    $("#studio-task-description").textContent = planning ? allSectors ? "Todos os campos e escolhas, preservados. Volte ao foco por passo quando quiser." : step.description : view === "review" ? "Leia as aulas, confira os recursos e aprove o conteúdo com os critérios do seu curso." : view === "export" ? "Escolha o formato de entrega. O ClassAtelier recebe as aulas; você mantém os materiais de mediação." : view === "import" ? "Restaure um backup do ClassAuthor ou abra um arquivo de semana salvo neste computador." : "Escolha onde manter seus arquivos, recupere um rascunho ou ajuste suas preferências de escrita.";
+    $("#studio-task-title").textContent = planning ? allSectors ? "Seu briefing completo." : step.title : view === "review" ? "Revise antes de liberar." : view === "export" ? "Do seu curso à sala de aula." : view === "import" ? "Abra uma aula salva do ClassAuthor." : "Cuide dos arquivos do seu projeto.";
+    $("#studio-task-description").textContent = planning ? allSectors ? "Todos os campos e escolhas, preservados. Volte ao foco por passo quando quiser." : step.description : view === "review" ? "Leia as aulas, confira os recursos e aprove o conteúdo com os critérios do seu curso." : view === "export" ? "Escolha o formato de entrega. O ClassAtelier recebe as aulas; você mantém os materiais de mediação." : view === "import" ? "Abra um arquivo de semana do ClassAuthor salvo neste computador. Para restaurar um backup completo, use Restaurar backup na área Projeto." : "Escolha onde manter seus arquivos, recupere um rascunho ou ajuste suas preferências de escrita.";
     $("#studio-sector-position").textContent = planning ? `PASSO ${String(activeStep + 1).padStart(2, "0")} / ${PLAN_STEPS.length}` : view === "review" ? "REVISÃO HUMANA" : view === "export" ? "ARQUIVOS E FORMATOS" : view === "import" ? "IMPORTAÇÃO DE ARQUIVOS" : "ARQUIVOS E PREFERÊNCIAS";
     $("#studio-current-area").textContent = `${activeStep + 1} de ${PLAN_STEPS.length}`;
     $("#studio-prev").disabled = activeStep === 0;
@@ -261,7 +270,7 @@ export function initializeStudio() {
       if (current) button.setAttribute("aria-current", "step"); else button.removeAttribute("aria-current");
     });
     $("#studio-empty-title").textContent = view === "export" ? "Ainda não há arquivos para entregar." : "Suas aulas aparecerão aqui.";
-    $("#studio-empty-copy").textContent = "Gere as aulas a partir do planejamento ou abra um backup em Arquivos e recuperação. Nenhum resultado foi simulado nesta prévia.";
+    $("#studio-empty-copy").textContent = "Gere aulas a partir do planejamento ou abra uma aula salva na etapa Importar. Backups completos são restaurados na área Projeto.";
     journey.querySelectorAll("[data-studio-stage]").forEach((button) => {
       const active = button.dataset.studioStage === view;
       button.classList.toggle("is-active", active);
