@@ -19,7 +19,13 @@ test("barra institucional reúne IFSC, autoria e INOVALAB fora das áreas de con
   assert.equal(footer.querySelector(".studio-footer-credit > strong").textContent, "Prof. Rogério Bittencourt");
   assert.match(footer.querySelector(".studio-footer-signature").textContent, /INOVALAB/);
   assert.match(footer.querySelector(".studio-footer-signature").textContent, /Laboratório de Inovação e Tecnologia Educacional/);
-  assert.match(footer.textContent, /Compatível com ClassAtelier · versão de teste/);
+  const ecosystemLabel = footer.querySelector(".studio-footer-ecosystem-name");
+  assert.equal(ecosystemLabel.textContent, "Class");
+  assert.equal(ecosystemLabel.tagName, "EM");
+  assert.match(footer.querySelector(".studio-footer-meta > span").textContent, /Parte do Ecossistema Digital de Aprendizagem Class/);
+  assert.doesNotMatch(footer.textContent, /versão de teste|Compatível com ClassAtelier/i);
+  const css = readFileSync(new URL("../public/studio-ui.css", import.meta.url), "utf8");
+  assert.match(css, /\.studio-footer-ecosystem-name\s*\{[^}]*color:\s*var\(--coral\)[^}]*font-style:\s*italic/);
   assert.equal(footer.querySelector(".semver").textContent, `v${APP_VERSION}`);
 });
 
