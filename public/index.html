@@ -6,6 +6,18 @@
   <meta name="theme-color" content="#21434C" />
   <title>ClassAuthor — Estúdio de autoria · teste</title>
   <meta name="description" content="Planejamento pedagógico e geração de aulas semanais com revisão acadêmica." />
+  <script>
+    (() => {
+      const host = location.hostname.toLowerCase();
+      const match = location.pathname.match(/^\/classauthor(?=\/|$)/i);
+      if (host !== "rgbittencourt.github.io" || !match) return;
+      const destination = new URL("https://classauthor.vercel.app/");
+      destination.pathname = location.pathname.slice(match[0].length) || "/";
+      destination.search = location.search;
+      destination.hash = location.hash;
+      location.replace(destination.href);
+    })();
+  </script>
   <meta property="og:title" content="ClassAuthor - Planejamento pedagógico" />
   <meta property="og:description" content="Do tema geral a uma trilha de aulas semanais." />
   <meta property="og:image" content="./brand/classauthor-cover.png" />
