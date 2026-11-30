@@ -318,6 +318,220 @@ test("fallback gera uma aula válida para cada semana", () => {
   assert.ok(weeks[0].lessonPlan.didacticArc.id);
 });
 
+test("fallback conserva links de vídeos externos no material exportado ao estudante", () => {
+  const href = "https://vimeo.com/123456789";
+  const input = normalizeCourseInput({ title: "História da ciência", weeks: 1, hoursPerWeek: 4, objectives: ["Comparar teorias"], videoLinks: href });
+  const lesson = buildFallbackLesson(input, 0);
+  const exported = toStudentLesson(lesson);
+  const visit = (blocks) => (blocks || []).flatMap((block) => [block, ...visit(block.props?.children)]);
+  const studentBlocks = visit(exported.blocks);
+  const linkSurvives = studentBlocks.some((block) => block.type === "destaque" && String(block.props?.body || "").includes(`href="${href}"`))
+    || studentBlocks.some((block) => block.type === "materiais" && block.props?.items?.some((item) => item.href === href));
+
+  assert.ok(linkSurvives, "o link externo deve continuar acessível, como callout ou material");
+  assert.equal(studentBlocks.some((block) => block.type === "video"), false, "Vimeo não deve virar bloco nativo exclusivo do YouTube");
+});
+
+test("exportação ao estudante remove materiais sem URL HTTP(S) e mantém links externos válidos", () => {
+  const exported = toStudentLesson({
+    meta: { title: "Semana segura", courseTitle: "Curso", weekNumber: 1 },
+    lessonPlan: { theme: "Tema", contentSections: [], activities: [], assessment: { questions: [] } },
+    blocks: [{ type: "materiais", props: { items: [
+      { type: "video", title: "URL insegura", href: "javascript:alert(1)" },
+      { type: "video", title: "Vídeo externo", href: "https://vimeo.com/123456789" }
+    ] } }]
+  });
+  const materials = exported.blocks.find((block) => block.type === "materiais");
+  const serialized = JSON.stringify(exported);
+
+  assert.deepEqual(materials.props.items.map((item) => item.href), ["https://vimeo.com/123456789"]);
+  assert.doesNotMatch(serialized, /javascript\s*:/i);
+});
+
+test("callouts aceitam somente URLs HTTP(S) e não permitem injeção de atributos", () => {
+  const input = normalizeCourseInput({ title: "História da ciência", weeks: 1, hoursPerWeek: 4, objectives: ["Comparar teorias"] });
+  const lesson = normalizeLesson({
+    lessonPlan: {
+      writer: "prose",
+      theme: "Semana segura",
+      learningObjectives: ["Comparar teorias"],
+      contentSections: [{ number: "1", title: "Recursos", body: "Texto de contexto." }],
+      resources: { videos: [
+        { id: "unsafe-scheme", title: "URL insegura", href: "javascript:alert(1)", sectionNumber: "1" },
+        { id: "quoted-url", title: "Vídeo \"externo\" e 'seguro'", href: "https://example.test/\" onclick=\"alert(1)", sectionNumber: "1" }
+      ] },
+      assessment: { questions: [] }
+    }
+  }, input, 0);
+  const exported = toStudentLesson(lesson);
+  const serialized = JSON.stringify(exported);
+  const topic = findBlock(exported.blocks, "topic");
+  const callout = topic?.props?.children?.find((block) => block.type === "destaque" && block.props?.title === "🔎 Veja mais aqui");
+
+  assert.ok(callout);
+  assert.match(callout.props.body, /<a href="https:\/\/example\.test\/%22%20onclick=%22alert\(1\)" target="_blank" rel="noopener">/);
+  assert.match(callout.props.body, /Vídeo &quot;externo&quot; e &#39;seguro&#39;/);
+  assert.doesNotMatch(serialized, /javascript\s*:/i);
+  assert.doesNotMatch(serialized, /\bonclick\s*=/i);
+  assert.match(serialized, /https:\/\/example\.test\/%22%20onclick=%22alert\(1\)/);
+});
+
+test("callouts preservam o fragmento funcional do link depois de remover rastreadores", () => {
+  const input = normalizeCourseInput({ title: "História da ciência", weeks: 1, hoursPerWeek: 4, objectives: ["Comparar teorias"] });
+  const lesson = normalizeLesson({
+    lessonPlan: {
+      writer: "prose", theme: "Recursos", learningObjectives: ["Comparar teorias"],
+      contentSections: [{ number: "1", title: "Leitura", body: "Texto de contexto." }],
+      resources: { videos: [{ id: "fragment-link", title: "Vídeo com capítulo", href: "https://vimeo.com/123456789?utm_source=class#t=47", sectionNumber: "1" }] },
+      assessment: { questions: [] }
+    }
+  }, input, 0);
+  const exported = toStudentLesson(lesson);
+  const topic = findBlock(exported.blocks, "topic");
+  const callout = topic?.props?.children?.find((block) => block.type === "destaque" && block.props?.title === "🔎 Veja mais aqui");
+
+  assert.ok(callout);
+  assert.match(callout.props.body, /href="https:\/\/vimeo\.com\/123456789#t=47"/);
+  assert.doesNotMatch(JSON.stringify(exported), /utm_source/);
+});
+
+test("exportação sanitiza HTML legado e canonicaliza links de referências e bodies", () => {
+  const exported = toStudentLesson({
+    meta: { title: "Semana legada", courseTitle: "Curso", weekNumber: 1 },
+    lessonPlan: {
+      theme: "Tema", contentSections: [], activities: [], assessment: { questions: [] },
+      references: [
+        { citation: "Fonte insegura", href: "javascript:alert(1)" },
+        { citation: "Fonte segura", href: "https://doi.org/10.1234/seguro" }
+      ]
+    },
+    blocks: [
+      { type: "destaque", props: { body: '<p onclick="alert(1)">Texto <strong>importante</strong></p><a href="javascript:alert(1)" onmouseover="alert(1)">link removido</a><a href="https://example.org/leitura">Abrir leitura</a><script>alert(2)</script>' } },
+      { type: "referencias", props: { items: [
+        { href: "javascript:alert(1)", html: '<a href="javascript:alert(1)" onclick="alert(1)">Fonte insegura</a><script>alert(3)</script>' },
+        { href: "https://doi.org/10.1234/seguro", html: '<em>Fonte segura</em> <a href="https://doi.org/10.1234/seguro" onclick="alert(1)">Abrir DOI</a>' }
+      ] } }
+    ]
+  });
+  const serialized = JSON.stringify(exported);
+  const callout = findBlock(exported.blocks, "destaque");
+  const references = findBlock(exported.blocks, "referencias");
+
+  assert.match(callout.props.body, /<p>Texto <strong>importante<\/strong><\/p>/);
+  assert.match(callout.props.body, /<a href="https:\/\/example\.org\/leitura" target="_blank" rel="noopener">Abrir leitura<\/a>/);
+  assert.doesNotMatch(serialized, /javascript\s*:|<script|\bon(?:click|mouseover)\s*=/i);
+  assert.match(references.props.items.join(" "), /<em>Fonte segura<\/em>/);
+  assert.match(references.props.items.join(" "), /href="https:\/\/doi\.org\/10\.1234\/seguro"/);
+  assert.ok(exported.lessonPlan.references.every((reference) => !reference.href || /^https?:\/\//i.test(reference.href)));
+});
+
+test("exportação mantém imagens seguras, áudio e externalembed HTTP(S), removendo esquemas perigosos", () => {
+  const safeSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10" fill="#3168cf"/></svg>';
+  const badSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><script>alert(1)</script></svg>';
+  const svgUri = `data:image/svg+xml;base64,${Buffer.from(safeSvg).toString("base64")}`;
+  const badSvgUri = `data:image/svg+xml;base64,${Buffer.from(badSvg).toString("base64")}`;
+  const pngUri = "data:image/png;base64,iVBORw0KGgo=";
+  const spotifyId = "4uLU6hMCjMI75M1A2tKUQC";
+  const exported = toStudentLesson({
+    meta: { title: "Mídia segura", courseTitle: "Curso", weekNumber: 1 },
+    lessonPlan: { theme: "Tema", contentSections: [], activities: [], assessment: { questions: [] } },
+    blocks: [
+      { type: "imagem", props: { src: "javascript:alert(1)", caption: "Imagem insegura" } },
+      { type: "imagem", props: { src: svgUri, caption: "Figura SVG" } },
+      { type: "imagem", props: { src: pngUri, caption: "Figura PNG" } },
+      { type: "imagem", props: { src: badSvgUri, caption: "SVG ativo" } },
+      { type: "audio", props: { src: "javascript:alert(1)", caption: "Áudio inseguro" } },
+      { type: "audio", props: { src: "https://media.example/audio.mp3", caption: "Áudio seguro" } },
+      { type: "audio", props: { spotify: `spotify:track:${spotifyId}`, caption: "Faixa Spotify URI" } },
+      { type: "audio", props: { spotify: `https://open.spotify.com/embed/track/${spotifyId}?si=share#lyrics`, caption: "Faixa Spotify HTTPS" } },
+      { type: "audio", props: { spotify: `https://evil.example/track/${spotifyId}`, caption: "Host que não é Spotify" } },
+      { type: "audio", props: { spotify: `http://open.spotify.com/track/${spotifyId}`, caption: "Spotify sem HTTPS" } },
+      { type: "audio", props: { spotify: "spotify:track:1234567890ABCDEF", caption: "URI Spotify malformada" } },
+      { type: "video", props: { id: "dQw4w9WgXcQ", transcriptUrl: "javascript:alert(1)" } },
+      { type: "video", props: { id: "M7lc1UVf-VE", transcriptUrl: "https://media.example/captions.vtt" } },
+      { type: "externalembed", props: { embed: '<iframe src="javascript:alert(1)" onload="alert(1)"></iframe>' } },
+      { type: "externalembed", props: { embed: '<iframe src="https://player.example/embed/123" title="Player" onload="alert(1)" allow="camera"></iframe>' } },
+      { type: "externalembed", props: { embed: "https://player.example/embed/456" } },
+      { type: "externalembed", props: { src: "https://classauthor.example/embed/same-origin#chapter" } },
+      { type: "externalembed", props: { href: "https://player.example/embed/from-href" } }
+    ]
+  });
+  const images = exported.blocks.filter((block) => block.type === "imagem");
+  const audio = exported.blocks.filter((block) => block.type === "audio");
+  const videos = exported.blocks.filter((block) => block.type === "video");
+  const embeds = exported.blocks.filter((block) => block.type === "externalembed");
+  const serialized = JSON.stringify(exported);
+
+  assert.deepEqual(images.map((block) => block.props.src), [svgUri, pngUri]);
+  assert.deepEqual(audio.map((block) => block.props.src || block.props.spotify), ["https://media.example/audio.mp3", `spotify:track:${spotifyId}`, `https://open.spotify.com/embed/track/${spotifyId}#lyrics`]);
+  assert.deepEqual(videos.map((block) => block.props.transcriptUrl), ["", "https://media.example/captions.vtt"]);
+  assert.equal(embeds.length, 4);
+  assert.match(embeds[0].props.embed, /<iframe src="https:\/\/player\.example\/embed\/123" title="Player" loading="lazy" referrerpolicy="no-referrer" sandbox="allow-scripts allow-forms allow-presentation" allowfullscreen><\/iframe>/);
+  assert.match(embeds[1].props.embed, /<iframe src="https:\/\/player\.example\/embed\/456"/);
+  assert.match(embeds[2].props.embed, /src="https:\/\/classauthor\.example\/embed\/same-origin#chapter"/);
+  assert.match(embeds[3].props.embed, /src="https:\/\/player\.example\/embed\/from-href"/);
+  assert.ok(embeds.every((block) => /sandbox="allow-scripts allow-forms allow-presentation"/.test(block.props.embed)));
+  assert.ok(embeds.every((block) => !block.props.src && !block.props.href && !block.props.url && !block.props.link));
+  assert.doesNotMatch(serialized, /allow-same-origin/i);
+  assert.doesNotMatch(serialized, /javascript\s*:|\bonload\s*=|\ballow\s*=/i);
+});
+
+test("exportação sanitiza recursivamente cada texto e URL aninhados do lessonPlan", () => {
+  const exported = toStudentLesson({
+    meta: { title: "Plano seguro", courseTitle: "Curso", weekNumber: 1 },
+    lessonPlan: {
+      theme: "Tema",
+      contentSections: [{
+        number: "1", title: "Conceito <img src=x onerror=alert(1)>",
+        body: '<p onclick="alert(2)">Corpo <strong>preservado</strong><script>alert(3)</script></p>',
+        subsections: [{ title: "Subseção", body: '<a href="javascript:alert(4)" onmouseover="alert(4)">link inseguro</a><a href="https://example.org/leitura#parte-2">link seguro</a>' }],
+        caseStudy: { title: "Caso", context: "Contexto <svg onload=alert(5)>", data: "Dados", questions: ["Questão <script>alert(6)</script>"] },
+        reflection: { question: "Reflexão <iframe src=\"https://example.org\">ativa</iframe>", body: '<div onfocus="alert(7)">Texto reflexivo</div>' },
+        keyTerms: ["<strong>Termo</strong>"]
+      }],
+      activities: [{ title: "Atividade", instructions: '<p onmouseover="alert(8)">Instruções</p>', evidence: "Evidência", criteria: ["<img src=x onerror=alert(9)>Critério"] }],
+      diagnostic: { type: "Entrada", prompt: '<a href="javascript:alert(10)">Pergunta</a>', detail: { href: "javascript:alert(11)", text: "Diagnóstico" } },
+      selfAssessment: { prompts: ["<script>alert(12)</script>Autoavaliação"], nested: { url: "javascript:alert(13)" } }
+    },
+    blocks: []
+  });
+  const plan = exported.lessonPlan;
+  const serialized = JSON.stringify(plan);
+
+  assert.equal(plan.contentSections[0].body, "<p>Corpo <strong>preservado</strong></p>");
+  assert.match(plan.contentSections[0].subsections[0].body, /href="https:\/\/example\.org\/leitura#parte-2"/);
+  assert.equal(plan.diagnostic.detail.href, undefined);
+  assert.equal(plan.selfAssessment.nested.url, undefined);
+  assert.doesNotMatch(serialized, /javascript\s*:|<script|<svg|<iframe|\bon(?:error|mouseover|focus|click)\s*=/i);
+});
+
+test("exportação sanitiza summary, transcript e cues de vídeo e preserva URLs seguras com fragmentos", () => {
+  const exported = toStudentLesson({
+    meta: { title: "Vídeo seguro", courseTitle: "Curso", weekNumber: 1 },
+    lessonPlan: { theme: "Tema", contentSections: [], activities: [] },
+    blocks: [{ type: "video", props: {
+      id: "dQw4w9WgXcQ",
+      summaryMd: '# Resumo\n[Link seguro](https://example.org/resumo#secao-2) [Link inseguro](javascript:alert(1))<script>alert(2)</script>',
+      transcript: '<p onclick="alert(3)">Legenda <a href="javascript:alert(4)">insegura</a><a href="https://example.org/transcricao#t=12">segura</a><script>alert(5)</script></p>',
+      transcriptUrl: "https://example.org/transcricao.vtt#cue=12",
+      transcriptCues: [
+        { start: "00:00", text: '<img src=x onerror="alert(6)">Início', href: "https://example.org/cue#cue-1", url: "javascript:alert(7)" },
+        "<script>alert(8)</script>Fim"
+      ]
+    } }]
+  });
+  const video = exported.blocks.find((block) => block.type === "video");
+  const serialized = JSON.stringify(video);
+
+  assert.match(video.props.summaryMd, /\[Link seguro\]\(https:\/\/example\.org\/resumo#secao-2\)/);
+  assert.match(video.props.transcript, /href="https:\/\/example\.org\/transcricao#t=12"/);
+  assert.equal(video.props.transcriptUrl, "https://example.org/transcricao.vtt#cue=12");
+  assert.equal(video.props.transcriptCues[0].href, "https://example.org/cue#cue-1");
+  assert.equal(video.props.transcriptCues[0].url, undefined);
+  assert.equal(video.props.transcriptCues[1], "Fim");
+  assert.doesNotMatch(serialized, /javascript\s*:|<script|\bon(?:error|click)\s*=/i);
+});
+
 test("JSON do aluno não carrega webprática e o guia preserva o projeto separado", () => {
   const input = normalizeCourseInput({ title: "Curso", weeks: 1, hoursPerWeek: 2, objectives: ["Aplicar"], webPracticeEnabled: true, webPractices: [{ title: "Projeto aplicado", weekNumber: 1, objective: "Produzir evidência", teacherPreparation: ["Preparar dados"], artifacts: [{ filename: "modelo.md", content: "modelo" }] }] });
   const lesson = buildFallbackLesson(input, 0);
@@ -359,6 +573,59 @@ test("exportação do ClassAtelier remove mediação, alinhamento, tempo e curad
   assert.equal(videoBlock.props.caption, "Vídeo para a aula");
   assert.equal(videoBlock.props.credit, "Canal de origem");
   assert.equal(topic.props.children.some((block) => block.props?.inlineVideo), false);
+});
+
+test("vídeo inline legado sem resourceId preserva a explicação do estudante ao virar bloco nativo", () => {
+  const exported = toStudentLesson({
+    meta: { title: "Semana legada", courseTitle: "Curso", weekNumber: 1 },
+    lessonPlan: { theme: "Tema", contentSections: [], activities: [], assessment: { questions: [] } },
+    blocks: [{ id: "topic-legacy", type: "topic", props: { children: [
+      { id: "legacy-prose-video", type: "prose", props: { body: "<p>Compare a explicação com o exemplo mostrado no vídeo.</p>", inlineVideo: { id: "dQw4w9WgXcQ", title: "Exemplo em vídeo" } } }
+    ] } }]
+  });
+  const children = exported.blocks.find((block) => block.type === "topic")?.props?.children || [];
+
+  assert.equal(children.length, 2);
+  assert.equal(children[0].type, "prose");
+  assert.equal(children[0].props.body, "<p>Compare a explicação com o exemplo mostrado no vídeo.</p>");
+  assert.equal(children[1].type, "video");
+  assert.equal(children[1].props.id, "dQw4w9WgXcQ");
+  assert.equal(children.some((block) => block.props?.inlineVideo), false);
+});
+
+test("vídeos inline legados repetidos preservam as explicações sem exportar inlineVideo", () => {
+  const exported = toStudentLesson({
+    meta: { title: "Semana legada", courseTitle: "Curso", weekNumber: 1 },
+    lessonPlan: { theme: "Tema", contentSections: [], activities: [], assessment: { questions: [] } },
+    blocks: [{ id: "topic-legacy", type: "topic", props: { children: [
+      { id: "legacy-prose-video-1", type: "prose", props: { body: "<p>Primeira explicação.</p>", inlineVideo: { id: "dQw4w9WgXcQ", title: "Exemplo em vídeo" } } },
+      { id: "legacy-prose-video-2", type: "prose", props: { body: "<p>Segunda explicação.</p>", inlineVideo: { id: "dQw4w9WgXcQ", title: "Mesmo vídeo" } } }
+    ] } }]
+  });
+  const children = exported.blocks.find((block) => block.type === "topic")?.props?.children || [];
+
+  assert.deepEqual(children.map((block) => block.type), ["prose", "video", "prose"]);
+  assert.equal(children[0].props.body, "<p>Primeira explicação.</p>");
+  assert.equal(children[2].props.body, "<p>Segunda explicação.</p>");
+  assert.equal(children.filter((block) => block.type === "video").length, 1);
+  assert.equal(children.some((block) => block.props?.inlineVideo), false);
+});
+
+test("inlineVideo legado sem ID preserva prosa e descarta metadados internos", () => {
+  const exported = toStudentLesson({
+    meta: { title: "Semana legada", courseTitle: "Curso", weekNumber: 1 },
+    lessonPlan: { theme: "Tema", contentSections: [], activities: [], assessment: { questions: [] } },
+    blocks: [{ id: "topic-legacy", type: "topic", props: { children: [
+      { id: "legacy-prose-video-empty", type: "prose", props: { body: "<p>Texto útil para o estudante.</p>", inlineVideo: { id: "", resourceId: "video-resource-interno", pedagogicalUse: "Somente para a mediação docente" } } }
+    ] } }]
+  });
+  const prose = exported.blocks.find((block) => block.type === "topic")?.props?.children?.find((block) => block.type === "prose");
+  const serialized = JSON.stringify(exported);
+
+  assert.ok(prose);
+  assert.equal(prose.props.body, "<p>Texto útil para o estudante.</p>");
+  assert.equal("inlineVideo" in prose.props, false);
+  assert.doesNotMatch(serialized, /video-resource-interno|Somente para a mediação docente/);
 });
 
 test("JSON do ClassAtelier não leva sugestões de recurso sem URL nem blocos de mídia vazios", () => {

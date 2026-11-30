@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { parseHTML } from "linkedom";
-import { initializeStudio } from "../public/studio-ui.js";
+import { initialStudioView, initializeStudio } from "../public/studio-ui.js";
 
 const EXPECTED_GROUPS = [
   { id: "course", label: "O curso", firstStep: "course" },
@@ -303,7 +303,7 @@ function installBrowserStubs(t) {
     if (type === "click" && (options === true || options?.capture)) env.window.__documentClickCapture.push(listener);
     addDocumentListener(type, listener, options);
   };
-  initializeStudio();
+  env.studio = initializeStudio();
   while (frames.length) frames.shift()(0);
   env.observed = observed;
   env.flushFrames = () => { while (frames.length) frames.shift()(0); };
@@ -339,7 +339,8 @@ test("initializeStudio coloca a navegação real na barra superior e preserva os
   assert.equal(stageTrack.getAttribute("aria-label"), "Etapas da autoria");
   assert.equal(substeps.getAttribute("aria-label"), "Etapas de Planejar");
   assert.deepEqual([...substeps.querySelectorAll("[data-plan-group] strong")].map((node) => node.textContent), EXPECTED_GROUPS.map(({ label }) => label));
-  assert.deepEqual([...document.querySelectorAll("[data-studio-stage] strong")].map((node) => node.textContent), ["Planejar", "Revisar", "Exportar", "Importar", "Projeto"]);
+  assert.deepEqual([...document.querySelectorAll("[data-studio-stage] strong")].map((node) => node.textContent), ["Projeto", "Planejar", "Revisar", "Exportar", "Importar"]);
+  assert.deepEqual([...document.querySelectorAll("[data-studio-stage] .stage-number")].map((node) => node.textContent), ["01", "02", "03", "04", "05"]);
   assert.equal(substeps.classList.contains("studio-hidden"), true);
   assert.equal(substeps.hidden, true);
   assert.equal(document.body.dataset.studioSubstepsOpen, "false");
@@ -353,6 +354,12 @@ test("initializeStudio coloca a navegação real na barra superior e preserva os
   assert.equal(center.querySelector(".studio-plan-group-track"), null);
   assert.equal(center.querySelector(".studio-stage-track"), null);
   assert.equal(center.querySelector(".journey-step"), null);
+});
+
+test("entrada prioriza Revisar com aulas e abre Projeto quando ainda não há semanas", () => {
+  assert.equal(initialStudioView({ hasWeeks: true, hasRecoverableDraft: true }), "review");
+  assert.equal(initialStudioView({ hasWeeks: false, hasRecoverableDraft: true }), "project");
+  assert.equal(initialStudioView({ hasWeeks: false, hasRecoverableDraft: false }), "project");
 });
 
 test("Projeto reúne pasta, backup, recuperação e estilo sem remover os controles originais da importação", (t) => {
@@ -387,6 +394,54 @@ test("Projeto reúne pasta, backup, recuperação e estilo sem remover os contro
   assert.equal(storage.open, true, "os arquivos ficam expostos ao entrar na nova etapa");
   assert.equal(document.getElementById("studio-plan-substeps").hidden, true);
   assert.equal(projectButton.getAttribute("aria-current"), "step");
+});
+
+test("reset de entrada/saída de sessão escolhe a área correta sem remontar a navegação", (t) => {
+  const { document, window, studio } = installBrowserStubs(t);
+  const project = document.querySelector('[data-studio-stage="project"]');
+  const plan = document.querySelector('[data-studio-stage="plan"]');
+
+  click(window, project);
+  click(window, plan);
+  click(window, document.querySelector('[data-plan-step="references"]'));
+  assert.equal(document.body.dataset.planningStep, "references");
+
+  studio.reset("plan");
+  assert.equal(document.body.dataset.studioView, "plan");
+  assert.equal(document.body.dataset.planningStep, "course");
+  assert.equal(document.getElementById("studio-plan-substeps").hidden, true);
+  assert.equal(plan.getAttribute("aria-current"), "step");
+
+  studio.reset("project");
+  assert.equal(document.body.dataset.studioView, "project");
+  assert.equal(project.getAttribute("aria-current"), "step");
+  assert.equal(document.getElementById("studio-project-tools").classList.contains("studio-hidden"), false);
+});
+
+test("o clique no logo não sobrescreve Projeto quando há um rascunho recuperável", (t) => {
+  const { document, window, studio } = installBrowserStubs(t);
+  studio.reset(initialStudioView({ hasRecoverableDraft: true }));
+
+  click(window, document.getElementById("new-project-link"));
+
+  assert.equal(document.body.dataset.studioView, "project");
+  assert.equal(document.getElementById("studio-project-tools").classList.contains("studio-hidden"), false);
+});
+
+test("logo abre Projeto vindo de Importar/Exportar, mas respeita clique cancelado pelo app", (t) => {
+  const { document, window, studio } = installBrowserStubs(t);
+  const logo = document.getElementById("new-project-link");
+
+  studio.reset("import");
+  click(window, logo);
+  assert.equal(document.body.dataset.studioView, "project");
+  assert.equal(document.getElementById("studio-project-tools").classList.contains("studio-hidden"), false);
+
+  studio.reset("export");
+  const cancelled = new window.Event("click", { bubbles: true, cancelable: true });
+  cancelled.preventDefault();
+  logo.dispatchEvent(cancelled);
+  assert.equal(document.body.dataset.studioView, "export");
 });
 
 test("clicks das quatro etapas e dos 13 passos navegam sem iniciar IA", async (t) => {

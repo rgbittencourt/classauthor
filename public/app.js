@@ -1,4 +1,4 @@
-import { initializeStudio } from "./studio-ui.js?v=20261130-thin-footer-cover";
+import { initialStudioView, initializeStudio } from "./studio-ui.js?v=20261130-project-first";
 import { toStudentLesson, toGeneratorWeek } from "./student-export.js";
 import { normalizeAbntCitation, sortReferencesAbnt, abntIssues } from "./abnt.js";
 import { parseSavedWeek, planPlacement } from "./week-import.js";
@@ -14,6 +14,7 @@ import { FIGURE_KIND_LABEL, figureStatusList } from "./figure-suggestions.js";
 import { SOURCE_USAGES, deleteSourceDoc, hasSourceDoc, importSourceFile, sourceExcerptsForWeek } from "./source-materials.js";
 import { deepLocalizeUnit, localizeUnitText } from "./unit-text.js";
 import { ownKeys, installKeyFetch, openKeysModal } from "./own-keys.js";
+import { planningOnlyAfterKeyChange, serverAiAvailable } from "./session-ai.js?v=20261130-session-ai";
 import { DRAFT_FILE, chooseProjectFolder, folderPermission, folderSupported, forgetProjectFolder, loadProjectFolder, openExistingProjectFolder, projectFolder, readFromProjectFolder, saveToProjectFolder, SUBFOLDERS } from "./project-folder.js";
 import { applyAdjustment, applyRewrite, approveWeek, bridgesBefore, canGenerateNext, dismissIssue, emptyFlow, normalizeFlow, recordGenerated, weekFlowStatus } from "./step-flow.js";
 import { methodologyDecisionGuide } from "./methodology-decision.js";
@@ -147,6 +148,7 @@ let aiActivityHideTimer = null;
 let aiActionBusy = false;
 let aiConfigured = !isGitHubPages;
 let planningOnlySession = false;
+let studioUi = null;
 const AI_ACTION_IDS = ["assist-button", "generate-button", "recalculate-button", "regenerate-week-button"];
 
 function syncRecoveryLayout() {
@@ -559,9 +561,11 @@ function enterWorkspace() {
     updateDraftRecoveryCard(draft);
   }
   else {
+    updateDraftRecoveryCard(null);
     showRecoveryDock(true);
     setSaveStatus("Backup e recuperação", "Nenhum rascunho automático foi encontrado. Use Restaurar backup para importar um arquivo salvo.", "success");
   }
+  studioUi?.reset(initialStudioView({ hasWeeks: state.weeks.length > 0, hasRecoverableDraft: Boolean(draft) }));
   updateAcademicInheritance();
   updateSummary();
   updateProgress();
@@ -604,7 +608,7 @@ async function enterFromWelcome(event, { planningOnly = false } = {}) {
 // Estado do app quando a pessoa usa a própria chave: IA liberada, preço do modelo dela e aviso no cabeçalho.
 function applyOwnKeyState() {
   if (!ownKeys.has()) return;
-  planningOnlySession = false;
+  planningOnlySession = planningOnlyAfterKeyChange(planningOnlySession, ownKeys.has());
   aiConfigured = true;
   if (ownKeys.pricing()) aiPricing = ownKeys.pricing();
   updateCostChip();
@@ -696,10 +700,13 @@ function startNewProject(event) {
   document.body.classList.remove("welcome-active");
   document.body.classList.add("workspace-active");
   document.documentElement.classList.add("workspace-active");
+  const draft = readDraft();
+  studioUi?.reset(initialStudioView({ hasRecoverableDraft: Boolean(draft) }));
   stabilizeWorkspaceLayout();
-  if (readDraft()) {
+  if (draft) {
     offerDraftRecovery();
   } else {
+    updateDraftRecoveryCard(null);
     showRecoveryDock(true);
     setSaveStatus("Novo projeto iniciado", "Nenhum rascunho automático foi encontrado nesta sessão. Use Restaurar backup para importar um arquivo salvo.", "success");
   }
@@ -710,6 +717,7 @@ function exitSession() {
   if (currentSnapshot() && !window.confirm("Voltar à capa e trocar o usuário, a instituição ou o código? O planejamento atual será removido deste navegador.")) return;
   clearTimeout(saveTimer);
   saveTimer = null;
+  planningOnlySession = false;
   safeStorageRemove();
   ownKeys.clear();
   resetDisciplineForm(false);
@@ -4384,7 +4392,7 @@ async function loadHealth() {
       const data = await response.json();
       if (!data || data.ok === false) throw new Error("health inválido");
       serverHealth = { accessRequired: Boolean(data.accessRequired), aiConfigured: Boolean(data.aiConfigured) };
-      aiConfigured = Boolean(data.aiConfigured) && !planningOnlySession;
+      aiConfigured = serverAiAvailable(data.aiConfigured, planningOnlySession);
       aiPricing = data.pricing || null;
       updateCostChip();
       status.innerHTML = `<span class="status-dot ${data.aiConfigured ? "online" : "warning"}"></span>${data.aiConfigured ? (data.accessRequired ? "IA configurada · acesso protegido" : "IA configurada") : `modo exemplo · chave pendente${data.missingKey ? ` (${data.missingKey}${data.environment ? ` não definida no ambiente ${data.environment}` : ""})` : ""}`}${data.aiConfigured && data.resourceResearch && !data.youtubeConfigured ? " · vídeos aguardando chave" : ""}`;
@@ -4758,5 +4766,5 @@ toggleEducationIdentity(); renderResourcePlanWeeks(); renderMethodologyWeeks(); 
 
 
 // O estúdio reorganiza os próprios nós só depois que todos os handlers estão ligados.
-initializeStudio();
+studioUi = initializeStudio();
 $("#welcome-explore-button")?.addEventListener("click", (event) => enterFromWelcome(event, { planningOnly: true }));

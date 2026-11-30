@@ -42,16 +42,23 @@ export function youtubeVideoId(value) {
   return isYouTubeVideoId(candidate) ? candidate : "";
 }
 
-export function canonicalResourceUrl(value) {
+export function safeResourceUrl(value) {
   const url = parseHttpUrl(value);
   if (!url) return "";
   url.hostname = url.hostname.toLowerCase().replace(/^www\./, "");
-  url.hash = "";
   for (const key of [...url.searchParams.keys()]) {
     if (/^utm_/i.test(key) || TRACKING_KEYS.has(key.toLowerCase())) url.searchParams.delete(key);
   }
   url.searchParams.sort();
   url.pathname = url.pathname.replace(/\/{2,}/g, "/").replace(/\/$/, "") || "/";
+  return url.toString();
+}
+
+export function canonicalResourceUrl(value) {
+  const safe = safeResourceUrl(value);
+  if (!safe) return "";
+  const url = new URL(safe);
+  url.hash = "";
   return url.toString();
 }
 

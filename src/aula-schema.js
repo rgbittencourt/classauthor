@@ -7,7 +7,7 @@ import { sortReferencesAbnt, normalizeAbntCitation } from "./abnt.js";
 import { measureLessonQuality } from "./content-quality.js";
 import { normalizeAcademicProfile } from "./academic.js";
 import { progressionForWeek } from "./curriculum.js";
-import { youtubeVideoId } from "./resource-identity.js";
+import { safeResourceUrl, youtubeVideoId } from "./resource-identity.js";
 import { figureBlock, figuresOf } from "./figures.js";
 import { compositionPlanForWeek, materializeComposition, normalizeCompositionPlan, citationHasSource } from "./composition.js";
 import { referenceItemHtml, GENERATOR_TOOL, GENERATOR_CREDIT, GENERATOR_AI_USE } from "./student-export.js";
@@ -821,7 +821,7 @@ export function weekMeta(input, index) {
   return { title: `${input.title} — ${calendar.label}`, courseTitle: input.title, unit: input.unit === "aula" ? "aula" : "semana", weekNumber: calendar.weekNumber, weekLabel: calendar.label, calendarStartDate: calendar.startDate, calendarEndDate: calendar.endDate, studyHours: input.hoursPerWeek, author: input.author, role: input.role, institution: input.institution, year: input.year, aiTool: GENERATOR_TOOL, aiUse: GENERATOR_AI_USE, generatedBy: GENERATOR_CREDIT, license: input.license };
 }
 
-function html(value) { return text(value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+function html(value) { return text(value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;"); }
 export function richHtml(value) {
   const source = text(value);
   if (!source) return "";
@@ -902,15 +902,20 @@ function fallbackBlocks(input, index, plan = fallbackLessonPlan(input, index)) {
       return !resource.sectionNumber || declared === sectionIndex + 1 || (!Number.isFinite(declared) && sectionIndex === 0);
     });
     selected.forEach((resource) => usedResources.add(resource.id));
+    const safeExternalHref = (resource) => safeResourceUrl(resource?.href);
     // Modo de prosa: recurso com link vira o callout "Veja mais aqui" (parágrafo de
     // ligação + link) no ponto do texto, como nas aulas de referência. Sem link, o
     // parágrafo de ligação continua só como anotação para o professor.
-    const asCallout = (resource) => plan.writer === "prose" && resource.href && resource.kind !== "video" && resource.kind !== "image";
-    const calloutBlocks = selected.filter(asCallout).map((resource, resourceIndex) => ({ id: newId("c-veja-mais-", week, idBase + resourceIndex), type: "destaque", props: { title: "🔎 Veja mais aqui", body: `${richHtml(resource.bridgeParagraph || resource.pedagogicalUse || resource.objective || resource.title)}<p>🔗 <a href="${html(resource.href)}" target="_blank" rel="noopener">${html(resource.title || resource.href)}</a>${resource.source ? ` — ${html(resource.source)}` : ""}</p>`, tone: "sage", icon: "", resourceId: resource.id } }));
+    const hasNativeVideo = (resource) => resource.kind === "video" && Boolean(youtubeVideoId(resource.href));
+    const asCallout = (resource) => plan.writer === "prose" && Boolean(safeExternalHref(resource)) && resource.kind !== "image" && !hasNativeVideo(resource);
+    const calloutBlocks = selected.filter(asCallout).map((resource, resourceIndex) => {
+      const href = safeExternalHref(resource);
+      return { id: newId("c-veja-mais-", week, idBase + resourceIndex), type: "destaque", props: { title: "🔎 Veja mais aqui", body: `${richHtml(resource.bridgeParagraph || resource.pedagogicalUse || resource.objective || resource.title)}<p>🔗 <a href="${html(href)}" target="_blank" rel="noopener">${html(resource.title || resource.href)}</a>${resource.source ? ` — ${html(resource.source)}` : ""}</p>`, tone: "sage", icon: "", resourceId: resource.id } };
+    });
     const bridges = selected.filter((resource) => !asCallout(resource)).map((resource, resourceIndex) => ({ id: newId("c-resource-bridge-", week, idBase + resourceIndex), type: "prose", props: { body: richHtml(resource.bridgeParagraph || resource.pedagogicalUse || resource.objective || `Use este recurso neste ponto para relacionar ${resource.title || "o material"} ao conceito estudado nesta seção.`), dropcap: false, dropcapTone: "terracotta", resourceId: resource.id } }));
-    const images = selected.filter((resource) => resource.kind === "image" && resource.href).slice(0, 2).map((resource, resourceIndex) => ({ id: newId("c-image-", week, idBase + resourceIndex), type: "imagem", props: { src: resource.href, slotId: "", caption: resource.caption || resource.title, credit: resource.credit || resource.source || "", ratio: "16/9", resourceId: resource.id } }));
+    const images = selected.filter((resource) => resource.kind === "image" && safeExternalHref(resource)).slice(0, 2).map((resource, resourceIndex) => ({ id: newId("c-image-", week, idBase + resourceIndex), type: "imagem", props: { src: safeExternalHref(resource), slotId: "", caption: resource.caption || resource.title, credit: resource.credit || resource.source || "", ratio: "16/9", resourceId: resource.id } }));
     const videos = selected.filter((resource) => resource.kind === "video" && resource.href).map((resource, resourceIndex) => videoBlockForResource(resource, week, idBase + resourceIndex));
-    const materials = selected.filter((resource) => !asCallout(resource) && resource.kind !== "video" && !images.some((block) => block.props.caption === resource.title) && (resource.title || resource.href)).map((resource) => ({ type: resource.kind, title: `${resource.required ? "Leitura orientada: " : "Para aprofundar: "}${resource.title}`, source: resource.source || resource.objective || resource.pedagogicalUse, href: resource.href, resourceId: resource.id }));
+    const materials = selected.filter((resource) => !asCallout(resource) && !hasNativeVideo(resource) && !images.some((block) => block.props.caption === resource.title) && safeExternalHref(resource) && (resource.title || resource.href)).map((resource) => ({ type: resource.kind, title: `${resource.required ? "Leitura orientada: " : "Para aprofundar: "}${resource.title}`, source: resource.source || resource.objective || resource.pedagogicalUse, href: safeExternalHref(resource), resourceId: resource.id }));
     return [...bridges, ...calloutBlocks, ...images, ...videos.filter(Boolean), ...(materials.length ? [{ id: newId("c-materials-", week, idBase), type: "materiais", props: { title: "Recurso para usar nesta seção", items: materials } }] : [])];
   };
   const calloutBlock = (callout, sectionIndex, position) => {

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { canonicalResourceUrl, extractHrefFromMarkup, isYouTubeVideoId, resourceIdentity, youtubeVideoId } from "../src/resource-identity.js";
+import { canonicalResourceUrl, extractHrefFromMarkup, isYouTubeVideoId, resourceIdentity, safeResourceUrl, youtubeVideoId } from "../src/resource-identity.js";
 
 const VIDEO_ID = "dQw4w9WgXcQ";
 
@@ -22,6 +22,7 @@ test("URLs equivalentes do YouTube têm uma identidade única e preservam o ID c
 test("URLs de artigo ignoram host www, âncora e parâmetros de rastreamento, mas mantêm query funcional", () => {
   const first = "https://www.example.org/artigo/?utm_source=feed&b=2&a=1#secao";
   const equivalent = "https://example.org/artigo?a=1&b=2&fbclid=rastreamento";
+  assert.equal(safeResourceUrl(first), "https://example.org/artigo?a=1&b=2#secao");
   assert.equal(canonicalResourceUrl(first), canonicalResourceUrl(equivalent));
   assert.equal(resourceIdentity(first, "artigo"), resourceIdentity(equivalent, "reading"));
   assert.notEqual(resourceIdentity(first, "artigo"), resourceIdentity("https://example.org/artigo?a=1&b=3", "artigo"));

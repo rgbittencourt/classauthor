@@ -602,16 +602,16 @@ body.studio-ready .studio-stage-track {
   min-height: 78px;
   overflow: visible;
 }
-body.studio-ready .studio-stage-track > [data-studio-stage="plan"] { grid-column: 1; grid-row: 1; }
-body.studio-ready .studio-stage-track > [data-studio-stage="review"] { grid-column: 2; grid-row: 1; }
-body.studio-ready .studio-stage-track > [data-studio-stage="export"] { grid-column: 3; grid-row: 1; }
-body.studio-ready .studio-stage-track > [data-studio-stage="import"] { grid-column: 4; grid-row: 1; }
-body.studio-ready .studio-stage-track > [data-studio-stage="project"] { grid-column: 5; grid-row: 1; }
+body.studio-ready .studio-stage-track > [data-studio-stage="project"] { grid-column: 1; grid-row: 1; }
+body.studio-ready .studio-stage-track > [data-studio-stage="plan"] { grid-column: 2; grid-row: 1; }
+body.studio-ready .studio-stage-track > [data-studio-stage="review"] { grid-column: 3; grid-row: 1; }
+body.studio-ready .studio-stage-track > [data-studio-stage="export"] { grid-column: 4; grid-row: 1; }
+body.studio-ready .studio-stage-track > [data-studio-stage="import"] { grid-column: 5; grid-row: 1; }
 body.studio-ready .studio-stage-track > .studio-step-status { grid-column: 6; grid-row: 1; }
 body.studio-ready .studio-plan-progress {
   position: absolute;
   top: calc(100% - 1px);
-  left: 0;
+  left: 150px;
   z-index: 40;
   display: grid;
   grid-template-columns: minmax(0,1fr);
@@ -680,6 +680,7 @@ body.studio-ready .studio-project-preferences #style-button { width: 100%; min-h
     grid-template-rows: minmax(70px,auto);
     min-height: 70px;
   }
+  body.studio-ready .studio-plan-progress { left: 20%; }
   body.studio-ready .studio-stage-track > .studio-step-status { display: none; }
   body.studio-ready .studio-stage-track > .studio-stage { justify-content: center; padding: 10px 6px; }
 }
@@ -691,7 +692,7 @@ body.studio-ready .studio-project-preferences #style-button { width: 100%; min-h
   body.studio-ready .stage-number { width: 20px; height: 20px; font-size: 7px; }
   body.studio-ready .studio-stage strong { font-size: 9px; }
   body.studio-ready .studio-stage small { display: none; }
-  body.studio-ready .studio-plan-progress { width: min(320px,calc(100vw - 28px)); padding: 8px; }
+  body.studio-ready .studio-plan-progress { width: min(320px,calc(100vw - 28px),80%); padding: 8px; }
   body.studio-ready .studio-plan-group-track button { min-height: 44px; gap: 9px; padding: 5px 7px; }
   body.studio-ready .studio-plan-group-copy > strong { font-size: 10px; }
   body.studio-ready .studio-import-tools { padding: 18px; }

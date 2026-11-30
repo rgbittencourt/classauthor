@@ -1,5 +1,6 @@
 import { normalizeAbntCitation } from "./abnt.js";
-import { canonicalResourceUrl, extractHrefFromMarkup, resourceIdentity, youtubeVideoId } from "./resource-identity.js";
+import { canonicalResourceUrl, extractHrefFromMarkup, resourceIdentity, safeResourceUrl, youtubeVideoId } from "./resource-identity.js";
+import { escapeHtml, safeExternalEmbed, safeImageSource, sanitizeStudentHtml, sanitizeStudentMarkup, sanitizeStudentProperties } from "./student-export-sanitize.js";
 const object = (value) => value && typeof value === "object" && !Array.isArray(value) ? value : {};
 const text = (value, fallback = "") => String(value ?? "").trim() || fallback;
 
@@ -11,7 +12,6 @@ export const GENERATOR_AI_USE = ", uma ferramenta de planejamento pedagógico de
 export const GENERATOR_CREDIT = `Conteúdo elaborado com ${APP_NAME}, uma ferramenta de planejamento pedagógico desenvolvida por Rogério Bittencourt, INOVALAB - IFSC.`;
 const GENERATOR_CREDIT_HTML = `<p style="text-align:center;font-size:.85em;opacity:.8">Conteúdo elaborado com <strong>${APP_NAME}</strong>, uma ferramenta de planejamento pedagógico desenvolvida por Rogério Bittencourt, INOVALAB - IFSC.</p>`;
 
-const escapeHtml = (value) => text(value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 // Referência ABNT: o título vem marcado com **negrito** e vira <strong> (já escapado).
 const referenceMarkup = (value) => escapeHtml(value).replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
 
@@ -19,13 +19,17 @@ const referenceMarkup = (value) => escapeHtml(value).replace(/\*\*([^*]+)\*\*/g,
 // "[object Object]"). O link, quando existe, vai dentro da própria linha. Aceita também o formato
 // antigo ({ html, href }), que está salvo nas semanas geradas antes desta correção.
 export function referenceItemHtml(item) {
-  const entry = typeof item === "string" ? { citation: item } : object(item);
-  const body = entry.html != null && text(entry.html) ? text(entry.html) : referenceMarkup(normalizeAbntCitation(entry.citation || entry.title || entry.href));
+  const hasMarkup = typeof item === "string" && /<\s*\/?\s*(?:a|p|br|hr|strong|b|em|i|u|s|del|ins|sub|sup|ul|ol|li|blockquote|pre|code|h[1-6]|div|span|table|caption|colgroup|col|thead|tbody|tfoot|tr|th|td|img|script|style|iframe|object|embed|svg|math|template|noscript)\b|<!--/i.test(item);
+  const entry = hasMarkup ? { html: item } : typeof item === "string" ? { citation: item } : object(item);
+  const body = entry.html != null && text(entry.html)
+    ? sanitizeStudentHtml(text(entry.html))
+    : referenceMarkup(normalizeAbntCitation(entry.citation || entry.title || entry.href));
   const href = text(entry.href);
-  const canonicalHref = canonicalResourceUrl(href);
-  const safeHref = /^https?:\/\//i.test(canonicalHref) ? canonicalHref.replace(/"/g, "%22") : "";
-  const hasLink = safeHref && !body.includes(escapeHtml(href)) && !body.includes(safeHref);
-  return hasLink ? `${body} <a href="${safeHref}" target="_blank" rel="noopener noreferrer">${escapeHtml(href)}</a>` : body;
+  const safeHref = safeResourceUrl(href);
+  const hrefIdentity = canonicalResourceUrl(safeHref);
+  const alreadyLinked = hrefIdentity && [...body.matchAll(/<a\b[^>]*>/gi)].some((match) => canonicalResourceUrl(extractHrefFromMarkup(match[0])) === hrefIdentity);
+  const hasLink = safeHref && !alreadyLinked && !body.includes(escapeHtml(href)) && !body.includes(safeHref);
+  return hasLink ? `${body} <a href="${escapeHtml(safeHref)}" target="_blank" rel="noopener">${escapeHtml(href)}</a>` : body;
 }
 
 // O quiz não vai para o ClassAtelier: sai em Moodle XML (feedback em todas as alternativas), e a
@@ -85,7 +89,8 @@ function withoutReferenceLink(item) {
 
 function deduplicateMarkupLinks(value, context) {
   if (typeof value !== "string") return value;
-  return value.replace(/<a\b[^>]*>[\s\S]*?<\/a>/gi, (anchor) => {
+  const safeMarkup = sanitizeStudentHtml(value);
+  return safeMarkup.replace(/<a\b[^>]*>[\s\S]*?<\/a>/gi, (anchor) => {
     const identity = resourceIdentity(extractHrefFromMarkup(anchor), "article");
     if (!identity) return anchor;
     const label = anchor.replace(/^<a\b[^>]*>/i, "").replace(/<\/a>$/i, "");
@@ -104,10 +109,12 @@ function videoProps(props = {}, id, defaults = {}) {
     credit: text(source.credit || source.author || source.source || defaults.credit),
     start: text(source.start || defaults.start),
     captionsOk: Boolean(source.captionsOk),
-    transcript: text(source.transcript),
-    transcriptUrl: text(source.transcriptUrl),
-    transcriptCues: Array.isArray(source.transcriptCues) ? source.transcriptCues : [],
-    summaryMd: text(source.summaryMd),
+    transcript: sanitizeStudentMarkup(text(source.transcript)),
+    transcriptUrl: safeResourceUrl(text(source.transcriptUrl)),
+    transcriptCues: Array.isArray(source.transcriptCues)
+      ? source.transcriptCues.map((cue) => typeof cue === "string" ? sanitizeStudentMarkup(cue) : sanitizeStudentProperties(cue, "video", sanitizeStudentMarkup, { allStrings: true }))
+      : [],
+    summaryMd: sanitizeStudentMarkup(text(source.summaryMd)),
     showSubtitle: source.showSubtitle !== false,
     showSummary: source.showSummary !== false,
     showTranscript: source.showTranscript !== false
@@ -186,13 +193,27 @@ function sanitizeBlock(block = {}, context) {
 
   // Compatibilidade: semanas já salvas com inlineVideo passam a usar a área de mídia nativa.
   if (source.type === "prose" && props.inlineVideo?.id) {
-    return nativeVideoBlock(source, { ...props.inlineVideo, resourceId: undefined }, props.inlineVideo.id, context);
+    const video = nativeVideoBlock(source, { ...props.inlineVideo, resourceId: undefined }, props.inlineVideo.id, context);
+    if (props.resourceId) return video;
+    const proseProps = { ...props };
+    delete proseProps.inlineVideo;
+    const prose = sanitizeBlock({ ...source, props: proseProps }, context);
+    return video ? [prose, video].filter(Boolean) : prose;
   }
   if (source.type === "prose" && props.resourceId) return null;
   if (source.type === "video") return nativeVideoBlock(source, props, props.id || props.videoId, context);
 
   const children = Array.isArray(props.children) ? sanitizeBlocks(props.children, context) : null;
-  const nextProps = { ...props };
+  const propsToSanitize = { ...props };
+  delete propsToSanitize.children;
+  const nextProps = sanitizeStudentProperties(propsToSanitize, source.type, (value) => deduplicateMarkupLinks(value, context));
+  if (source.type === "externalembed") {
+    const safeEmbed = [props.embed, props.src, props.href, props.url, props.link, props.html].map(safeExternalEmbed).find(Boolean);
+    if (safeEmbed) nextProps.embed = safeEmbed;
+    else delete nextProps.embed;
+    ["src", "href", "url", "link", "html"].forEach((key) => delete nextProps[key]);
+  }
+  if (source.type === "prose") delete nextProps.inlineVideo;
   delete nextProps.resourceId;
   delete nextProps.searchQuery;
   delete nextProps.verificationStatus;
@@ -206,13 +227,12 @@ function sanitizeBlock(block = {}, context) {
   delete nextProps.sectionNumber;
   delete nextProps.notes;
   if (children) nextProps.children = children;
-  if (typeof nextProps.body === "string") nextProps.body = deduplicateMarkupLinks(nextProps.body, context);
 
   // Sugestões sem URL ficam disponíveis para a mediação docente, mas não são
   // uma experiência utilizável pelo estudante no ClassAtelier.
-  if (source.type === "imagem" && !text(props.src || props.href)) return null;
-  if (source.type === "audio" && !text(props.src || props.href || props.spotify)) return null;
-  if (source.type === "externalembed" && !text(props.embed || props.src || props.href)) return null;
+  if (source.type === "imagem" && !safeImageSource(props.src || props.href)) return null;
+  if (source.type === "audio" && !text(nextProps.src || nextProps.href || nextProps.spotify)) return null;
+  if (source.type === "externalembed" && !text(nextProps.embed)) return null;
 
   if (source.type === "referencias" && Array.isArray(props.items)) {
     nextProps.items = props.items.flatMap((item) => {
@@ -243,21 +263,22 @@ function sanitizeBlock(block = {}, context) {
         return [];
       }
       const identity = resourceIdentity(href, item?.type || item?.kind || "article");
-      if (!href || (identity && context.seenMaterialLinks.has(identity))) return [];
+      const safeHref = safeResourceUrl(href);
+      if (!safeHref || (identity && context.seenMaterialLinks.has(identity))) return [];
       if (identity) context.seenMaterialLinks.add(identity);
       const kind = text(item?.type || item?.kind, "material");
       return [{
         type: kind === "reading" ? "artigo" : kind,
         title: text(item?.title, "Material de apoio"),
         source: text(item?.source || item?.author || item?.publisher || item?.credit),
-        href: canonicalResourceUrl(href) || href
+        href: safeHref
       }];
     });
     const materialBlock = nextProps.items.length ? [{ id: text(source.id), type: text(source.type), ...(source.bg ? { bg: source.bg } : {}), ...(source.pad ? { pad: source.pad } : {}), props: nextProps }] : [];
     return [...nativeVideos, ...materialBlock];
   }
   if (source.type === "imagem") {
-    nextProps.src = text(props.src);
+    nextProps.src = safeImageSource(props.src || props.href);
     nextProps.caption = text(props.caption || props.title);
     nextProps.credit = text(props.credit);
     nextProps.alt = text(props.alt || props.altText || props.caption);
@@ -304,8 +325,9 @@ function studentPlan(plan = {}, context) {
   result.references = Array.isArray(source.references) ? source.references.flatMap((reference) => {
     const entry = typeof reference === "string" ? { citation: text(reference) } : object(reference);
     const citation = text(entry.citation || entry.title);
-    const href = text(entry.href);
-    const identity = resourceIdentity(href, "article");
+    const outputHref = safeResourceUrl(text(entry.href));
+    const safeHref = canonicalResourceUrl(outputHref);
+    const identity = resourceIdentity(safeHref, "article");
     const key = identity || `citation:${citation.replace(/\s+/g, " ").toLowerCase()}`;
     if (seenReferences.has(key)) return [];
     seenReferences.add(key);
@@ -317,10 +339,10 @@ function studentPlan(plan = {}, context) {
       year: text(entry.year),
       publisher: text(entry.publisher),
       doi: text(entry.doi),
-      href: identity && (context.materialLinks.has(identity) || context.referenceLinks.has(identity)) ? "" : href
+      href: identity && (context.materialLinks.has(identity) || context.referenceLinks.has(identity)) ? "" : outputHref
     }];
   }) : [];
-  return result;
+  return sanitizeStudentProperties(result, "lessonPlan", sanitizeStudentMarkup, { allStrings: true });
 }
 
 /**

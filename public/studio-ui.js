@@ -1,6 +1,10 @@
 import { PLAN_GROUPS, PLAN_STEPS, partitionPlanningSectors, planningStepForField } from "./studio-planning.js?v=20261126-planning-steps";
 
 // A apresentação muda; os controles e renderizadores do ClassAuthor continuam donos dos dados.
+export function initialStudioView({ hasWeeks = false } = {}) {
+  return hasWeeks ? "review" : "project";
+}
+
 export function initializeStudio() {
   const $ = (selector) => document.querySelector(selector);
   const center = $(".form-column");
@@ -18,7 +22,7 @@ export function initializeStudio() {
 
   const journey = document.createElement("div");
   journey.className = "studio-journey-bar";
-  journey.innerHTML = `<nav class="studio-stage-track" aria-label="Etapas da autoria"><button type="button" class="studio-stage" data-studio-stage="plan" aria-controls="studio-plan-substeps"><span class="stage-number">01</span><span><strong>Planejar</strong><small>4 etapas · 13 passos</small></span></button><button type="button" class="studio-stage" data-studio-stage="review"><span class="stage-number">02</span><span><strong>Revisar</strong><small>Aulas · alinhamento · rubricas</small></span></button><button type="button" class="studio-stage" data-studio-stage="export"><span class="stage-number">03</span><span><strong>Exportar</strong><small>Plano de Ensino · materiais</small></span></button><button type="button" class="studio-stage" data-studio-stage="import" aria-controls="studio-import-tools"><span class="stage-number">04</span><span><strong>Importar</strong><small>Backups · aulas salvas</small></span></button><button type="button" class="studio-stage" data-studio-stage="project" aria-controls="studio-project-tools"><span class="stage-number">05</span><span><strong>Projeto</strong><small>Arquivos · recuperação</small></span></button><span class="studio-step-status" id="studio-step-status"></span></nav>`;
+  journey.innerHTML = `<nav class="studio-stage-track" aria-label="Etapas da autoria"><button type="button" class="studio-stage" data-studio-stage="project" aria-controls="studio-project-tools"><span class="stage-number">01</span><span><strong>Projeto</strong><small>Arquivos · recuperação</small></span></button><button type="button" class="studio-stage" data-studio-stage="plan" aria-controls="studio-plan-substeps"><span class="stage-number">02</span><span><strong>Planejar</strong><small>4 etapas · 13 passos</small></span></button><button type="button" class="studio-stage" data-studio-stage="review"><span class="stage-number">03</span><span><strong>Revisar</strong><small>Aulas · alinhamento · rubricas</small></span></button><button type="button" class="studio-stage" data-studio-stage="export"><span class="stage-number">04</span><span><strong>Exportar</strong><small>Plano de Ensino · materiais</small></span></button><button type="button" class="studio-stage" data-studio-stage="import" aria-controls="studio-import-tools"><span class="stage-number">05</span><span><strong>Importar</strong><small>Backups · aulas salvas</small></span></button><span class="studio-step-status" id="studio-step-status"></span></nav>`;
   $(".workspace-grid").before(journey);
 
   const intro = $(".intro");
@@ -379,8 +383,13 @@ export function initializeStudio() {
   resultObserver.observe($("#result-alert"), { attributes: true, attributeFilter: ["class"], childList: true, characterData: true, subtree: true });
   const recoveryObserver = new MutationObserver(() => { if (!$("#draft-recovery").classList.contains("hidden")) storage.open = true; });
   recoveryObserver.observe($("#draft-recovery"), { attributes: true, attributeFilter: ["class"] });
+  if (!$("#draft-recovery").classList.contains("hidden")) storage.open = true;
   $("#course-unit").addEventListener("change", refresh);
-  $("#new-project-link").addEventListener("click", () => { if (!hasResults()) goToStep(0); });
+  $("#new-project-link").addEventListener("click", (event) => {
+    if (event.defaultPrevented || hasResults() || view === "project") return;
+    storage.open = true;
+    select("project");
+  });
 
   // A barra inferior ocupa espaço próprio: nunca deve se sobrepor aos controles.
   const credits = $(".site-footer");
@@ -400,4 +409,13 @@ export function initializeStudio() {
   hadResults = hasResults();
   sync();
   requestAnimationFrame(syncChrome);
+  return {
+    reset(nextView = "plan") {
+      activeStep = 0;
+      allSectors = false;
+      planMenuOpen = false;
+      if (nextView === "project") storage.open = true;
+      select(nextView, 0);
+    }
+  };
 }
