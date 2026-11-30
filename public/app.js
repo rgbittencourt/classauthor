@@ -1,4 +1,4 @@
-import { initialStudioView, initializeStudio } from "./studio-ui.js?v=20261130-project-first";
+import { initialStudioView, initializeStudio } from "./studio-ui.js?v=20261130-project-focus-fix";
 import { toStudentLesson, toGeneratorWeek } from "./student-export.js";
 import { normalizeAbntCitation, sortReferencesAbnt, abntIssues } from "./abnt.js";
 import { parseSavedWeek, planPlacement } from "./week-import.js";

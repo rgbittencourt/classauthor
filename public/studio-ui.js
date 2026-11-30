@@ -1,4 +1,4 @@
-import { PLAN_GROUPS, PLAN_STEPS, partitionPlanningSectors, planningStepForField } from "./studio-planning.js?v=20261126-planning-steps";
+import { PLAN_GROUPS, PLAN_STEPS, partitionPlanningSectors, planningStepForField } from "./studio-planning.js?v=20261130-project-focus-fix";
 
 // A apresentação muda; os controles e renderizadores do ClassAuthor continuam donos dos dados.
 export function initialStudioView({ hasWeeks = false } = {}) {
