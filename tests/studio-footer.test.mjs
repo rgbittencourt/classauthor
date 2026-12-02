@@ -12,13 +12,12 @@ test("barra institucional reúne IFSC, autoria e INOVALAB fora das áreas de con
   assert.ok(footer);
   assert.equal(document.querySelectorAll(".site-footer").length, 1);
   assert.equal(footer.closest("#course-form"), null);
-  assert.equal(footer.querySelector(".studio-footer-line").children.length, 4);
+  assert.equal(footer.querySelector(".studio-footer-line").children.length, 6);
   assert.equal(footer.getAttribute("aria-label"), "Créditos de desenvolvimento e identificação institucional");
   assert.match(footer.querySelector(".studio-footer-institution").textContent, /Instituto Federal.*de Santa Catarina/);
   assert.match(footer.textContent, /Câmpus Florianópolis–Continente/);
   assert.equal(footer.querySelector(".studio-footer-credit > strong").textContent, "Prof. Rogério Bittencourt");
-  assert.match(footer.querySelector(".studio-footer-signature").textContent, /INOVALAB/);
-  assert.match(footer.querySelector(".studio-footer-signature").textContent, /Laboratório de Inovação e Tecnologia Educacional/);
+  assert.equal(footer.querySelector(".studio-footer-signature img").alt, "Logotipo do INOVALAB");
   const wordmark = footer.querySelector(".studio-footer-wordmark");
   assert.equal(wordmark.childNodes[0].textContent, "Class");
   assert.equal(wordmark.querySelector(".studio-footer-author").textContent, "Author");
@@ -34,12 +33,12 @@ test("barra institucional reúne IFSC, autoria e INOVALAB fora das áreas de con
 
 test("rodapé reutiliza as marcas disponíveis e mantém o link GitHub seguro", () => {
   const images = [...footer.querySelectorAll("img")];
-  assert.deepEqual(images.map((image) => image.alt), ["IFSC", "INOVALAB"]);
+  assert.deepEqual(images.map((image) => image.alt), ["Logotipo do IFSC", "Logotipo do INOVALAB"]);
   images.forEach((image) => {
     assert.ok(existsSync(new URL(`../public/${image.getAttribute("src").replace(/^\.\//, "")}`, import.meta.url)));
   });
   const github = footer.querySelector("a");
-  assert.equal(github.href, "https://github.com/rgbittencourt");
+  assert.equal(github.href, "https://github.com/rgbittencourt/classauthor");
   assert.equal(github.target, "_blank");
   assert.ok(github.rel.split(/\s+/).includes("noopener"));
   assert.ok(github.rel.split(/\s+/).includes("noreferrer"));
@@ -52,8 +51,9 @@ test("a barra fina permanece disponível desde a capa e reserva espaço abaixo d
   assert.equal(footer.classList.contains("hidden"), false);
   assert.doesNotMatch(css, /body\.welcome-active \.site-footer\s*[,\{]/);
   assert.match(css, /body \.site-footer\s*\{[^}]*position:\s*fixed/);
-  assert.match(css, /body \.site-footer\s*\{[^}]*min-height:\s*44px/);
-  assert.match(css, /\.studio-footer-line\s*\{[^}]*min-height:\s*31px/);
+  assert.match(css, /body\.studio-ready \.site-footer\{[^}]*height:38px;min-height:38px/);
+  assert.match(css, /\.studio-footer-sep\{width:1px;height:20px/);
+  assert.match(css, /@font-face\{font-family:"ClassFooterGeist"/);
   assert.match(css, /body\.welcome-active \.welcome-screen\s*\{[^}]*padding-bottom:[^}]*--studio-footer-height/);
   assert.match(css, /body\.welcome-active \.welcome-hero-footer\s*\{[^}]*display:\s*none/);
 });

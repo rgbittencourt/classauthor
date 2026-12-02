@@ -8,6 +8,10 @@ Segue o [Versionamento Semântico](https://semver.org/lang/pt-BR/) (MAIOR.MENOR.
 
 A versão aparece no rodapé do aplicativo, em `GET /api/health` (campo `version`), em `package.json` e em `src/version.js`. O teste `tests/version.test.mjs` garante que os quatro lugares dizem o mesmo número.
 
+## 1.22.1 · 02/12/2026 · barra inferior oficial do Ecossistema Class
+
+- Barra inferior ajustada integralmente ao padrão visual aprovado no ClassAtelier, preservando os créditos do ClassAuthor.
+
 ## 1.22.0 · 26/11/2026 · Número da primeira aula (continuar um curso já começado)
 
 **Acrescentado**
