@@ -8,6 +8,12 @@ Segue o [Versionamento Semântico](https://semver.org/lang/pt-BR/) (MAIOR.MENOR.
 
 A versão aparece no rodapé do aplicativo, em `GET /api/health` (campo `version`), em `package.json` e em `src/version.js`. O teste `tests/version.test.mjs` garante que os quatro lugares dizem o mesmo número.
 
+## 1.25.0 · 04/12/2026 · abertura licenciada do ClassAtelier
+
+- Os botões que abrem o ClassAtelier validam no ClassClavis se a pessoa também possui licença do editor.
+- A autorização do destino é preparada antes da navegação, sem interromper o envio da semana selecionada para o ClassAtelier.
+- Sem licença do ClassAtelier, a aba de espera é fechada e o ClassAuthor informa claramente a autorização ausente.
+
 ## 1.24.0 · 04/12/2026 · operações do ClassAtelier protegidas pela licença
 
 - As ações de figuras, slides, legendas e resumo de vídeo deixam de usar a exceção temporária baseada somente na origem.

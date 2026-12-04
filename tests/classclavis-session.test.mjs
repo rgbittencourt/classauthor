@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { establishClassClavisSession, exchangeClassClavisLaunch, importClassClavisLaunch } from "../public/classclavis-session.js";
+import { establishClassClavisSession, exchangeClassClavisLaunch, importClassClavisLaunch, requestLicensedApplicationLaunch } from "../public/classclavis-session.js";
 
 function storage() {
   const values = new Map();
@@ -39,4 +39,13 @@ test("troca a concessão por sessão do ClassAuthor e guarda somente a sessão",
   assert.equal(session.sessionToken, "sessao");
   assert.deepEqual(calls, ["http://localhost:4174/api/v1/application-sessions", "http://localhost:4174/api/v1/application-sessions/verify"]);
   assert.doesNotMatch(store.getItem("classauthor.classclavisSession"), /curta/);
+});
+
+test("abre o ClassAtelier com uma concessão específica após conferir a licença", async () => {
+  const url = await requestLicensedApplicationLaunch({ apiBase: "https://clavis.example/api/v1", sessionToken: "sessao-author" }, "classatelier", async (_url, init) => {
+    assert.equal(init.headers.Authorization, "Bearer sessao-author");
+    return { ok: true, json: async () => ({ allowed: true, launchUrl: "https://rgbittencourt.github.io/classatelier/", grantToken: "curta" }) };
+  });
+  assert.match(url, /classatelier\/#clavis=/);
+  assert.match(url, /grant=curta/);
 });

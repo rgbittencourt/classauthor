@@ -3587,25 +3587,36 @@ function studioPayloadFor(index) {
   return { ...base, meta: { ...(base.meta || {}), weekNumber: index + 1, figureSuggestions: suggestions } };
 }
 
-function openInStudio(index) {
+async function openInStudio(index) {
   const lesson = Number.isInteger(index) ? state.weeks[index] : null;
-  const win = window.open(STUDIO_URL, "classatelier-editor");
+  const win = window.open("about:blank", "classatelier-editor");
   if (!win) { showStudioToast("O navegador bloqueou a nova aba. Libere pop-ups para este site e tente de novo."); return; }
-  if (!lesson) return;
-  // O ClassAtelier recebe a lista de imagens sugeridas (pedido, texto do Napkin) para ligar cada imagem inserida à figura.
-  const payload = studioPayloadFor(index);
-  const fileName = weekFileName(lesson, index, "ClassAtelier.json");
+  const payload = lesson ? studioPayloadFor(index) : null;
+  const fileName = lesson ? weekFileName(lesson, index, "ClassAtelier.json") : "";
   let settled = false;
+  let fallbackTimer = null;
   const finish = () => { settled = true; window.removeEventListener("message", onMessage); clearTimeout(fallbackTimer); };
   const onMessage = (event) => {
-    if (event.source !== win || event.origin !== STUDIO_ORIGIN || !event.data) return;
+    if (event.source !== win || event.origin !== STUDIO_ORIGIN || !event.data || !lesson) return;
     if (event.data.type === "classatelier:ready") { win.postMessage({ type: "classauthor:lesson", lesson: payload, fileName }, STUDIO_ORIGIN); return; }
     if (event.data.type === "classatelier:loaded") { finish(); showStudioToast(`Semana ${shownNumber(index)} aberta no ClassAtelier.${event.data.savedPrevious ? " A aula que estava aberta lá ficou na Biblioteca." : ""}`); }
     else if (event.data.type === "classatelier:declined") { finish(); showStudioToast("Você manteve a versão que já estava na Biblioteca do ClassAtelier."); }
     else if (event.data.type === "classatelier:error") { finish(); showStudioToast(`O editor não conseguiu abrir a semana: ${event.data.message || "arquivo inválido"}. Baixe o JSON ClassAtelier e use "Abrir projeto".`); }
   };
-  window.addEventListener("message", onMessage);
-  const fallbackTimer = setTimeout(() => {
+  if (lesson) window.addEventListener("message", onMessage);
+  try {
+    win.document.write('<!doctype html><meta charset="utf-8"><title>Validando acesso</title><style>body{font:16px system-ui;display:grid;place-items:center;min-height:90vh;color:#17243d}</style><p>Validando seu acesso ao ClassAtelier…</p>');
+    const authorizedUrl = window.openLicensedClassApplication ? await window.openLicensedClassApplication("classatelier") : STUDIO_URL;
+    win.location.replace(authorizedUrl);
+  } catch (error) {
+    finish();
+    win.close();
+    showStudioToast(error?.message === "application_not_licensed" ? "Sua licença não inclui o ClassAtelier. Solicite essa ferramenta ao responsável pelas licenças no ClassClavis." : "Não foi possível validar o ClassAtelier. Entre novamente pelo ClassAtrium e tente outra vez.");
+    return;
+  }
+  if (!lesson) return;
+  // O ClassAtelier recebe a lista de imagens sugeridas (pedido, texto do Napkin) para ligar cada imagem inserida à figura.
+  fallbackTimer = setTimeout(() => {
     if (settled) return;
     finish();
     downloadBlob(new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }), fileName);

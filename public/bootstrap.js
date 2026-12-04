@@ -1,4 +1,4 @@
-import { establishClassClavisSession, installClassClavisFetch } from "./classclavis-session.js?v=20261204-classclavis";
+import { establishClassClavisSession, installClassClavisFetch, requestLicensedApplicationLaunch } from "./classclavis-session.js?v=20261204-cross-app";
 
 const gate = document.querySelector("#classclavis-access-gate");
 const title = document.querySelector("#classclavis-access-title");
@@ -9,6 +9,7 @@ try {
   if (!local) {
     const session = await establishClassClavisSession();
     installClassClavisFetch(session, window);
+    window.openLicensedClassApplication = (app) => requestLicensedApplicationLaunch(session, app);
   }
   gate?.remove();
   document.body.classList.remove("classclavis-pending");
