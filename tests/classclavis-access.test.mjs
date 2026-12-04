@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { isLegacyClassAtelierIntegration, verifyClassClavisAccess } from "../src/access.js";
+import { isClassAtelierIntegration, verifyClassClavisAccess } from "../src/access.js";
 
 async function enforced(run) {
   const before = process.env.CLASSCLAVIS_ENFORCE;
@@ -28,8 +28,16 @@ test("recusa sessão válida de outra ferramenta", async () => enforced(async ()
   })), (error) => error.status === 403);
 }));
 
-test("preserva somente as ações legadas conhecidas vindas da origem do ClassAtelier", () => {
-  assert.equal(isLegacyClassAtelierIntegration({ headers: { origin: "https://rgbittencourt.github.io" }, body: { action: "figure" } }), true);
-  assert.equal(isLegacyClassAtelierIntegration({ headers: { origin: "https://rgbittencourt.github.io" }, body: { action: "production" } }), false);
-  assert.equal(isLegacyClassAtelierIntegration({ headers: { origin: "https://example.test" }, body: { action: "figure" } }), false);
+test("aceita sessão válida do ClassAtelier somente nas quatro integrações conhecidas", async () => enforced(async () => {
+  const request = { headers: { origin: "https://rgbittencourt.github.io", "x-classclavis-session": "sessao" }, body: { action: "figure" } };
+  const verified = await verifyClassClavisAccess(request, async () => ({
+    ok: true, json: async () => ({ valid: true, app: "classatelier", capabilities: ["app.launch"] })
+  }));
+  assert.equal(verified.app, "classatelier");
+}));
+
+test("reconhece somente as ações conhecidas vindas da origem do ClassAtelier", () => {
+  assert.equal(isClassAtelierIntegration({ headers: { origin: "https://rgbittencourt.github.io" }, body: { action: "figure" } }), true);
+  assert.equal(isClassAtelierIntegration({ headers: { origin: "https://rgbittencourt.github.io" }, body: { action: "production" } }), false);
+  assert.equal(isClassAtelierIntegration({ headers: { origin: "https://example.test" }, body: { action: "figure" } }), false);
 });

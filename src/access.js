@@ -32,7 +32,7 @@ export function classClavisRequired() {
   return process.env.CLASSCLAVIS_ENFORCE === "true" || process.env.VERCEL === "1";
 }
 
-export function isLegacyClassAtelierIntegration(request) {
+export function isClassAtelierIntegration(request) {
   const origin = String(request?.headers?.origin || request?.headers?.get?.("origin") || "").replace(/\/$/, "");
   const extra = String(process.env.AULA_CORS_ORIGINS || "").split(",").map((item) => item.trim().replace(/\/$/, "")).filter(Boolean);
   const allowedOrigin = origin === "https://rgbittencourt.github.io" || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin) || extra.includes(origin);
@@ -62,7 +62,8 @@ export async function verifyClassClavisAccess(request, fetchImpl = globalThis.fe
     throw error;
   }
   const result = await response.json().catch(() => ({}));
-  if (!response.ok || !result.valid || result.app !== CLASSCLAVIS_APP || !result.capabilities?.includes(CLASSCLAVIS_CAPABILITY)) {
+  const expectedApp = isClassAtelierIntegration(request) ? "classatelier" : CLASSCLAVIS_APP;
+  if (!response.ok || !result.valid || result.app !== expectedApp || !result.capabilities?.includes(CLASSCLAVIS_CAPABILITY)) {
     const error = new Error(result.error === "application_not_licensed"
       ? "Sua licença do ClassAuthor foi revogada ou encerrada."
       : "A sessão não autoriza o uso do ClassAuthor. Abra novamente pelo ClassAtrium.");
@@ -77,10 +78,6 @@ export async function verifyClassClavisAccess(request, fetchImpl = globalThis.fe
 export function withClassClavisAccess(handler) {
   return async function classClavisAccessHandler(request, response) {
     if (request?.method === "OPTIONS") return handler(request, response);
-    // Compatibilidade temporária: estas quatro rotas já são consumidas pelo ClassAtelier
-    // publicado, com CORS e a política AULA_ACCESS_CODE/chave própria dos próprios handlers.
-    // Remover quando o ClassAtelier transportar sua sessão ClassClavis.
-    if (isLegacyClassAtelierIntegration(request)) return handler(request, response);
     try {
       await verifyClassClavisAccess(request);
       return handler(request, response);

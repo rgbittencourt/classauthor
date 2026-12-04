@@ -29,6 +29,7 @@ test("OPTIONS: 204 com CORS para origem permitida, 403 para as outras", async ()
   assert.equal(ok.status, 204);
   assert.equal(ok.headers["Access-Control-Allow-Origin"], "https://rgbittencourt.github.io");
   assert.match(ok.headers["Access-Control-Allow-Headers"], /x-aula-access-code/);
+  assert.match(ok.headers["Access-Control-Allow-Headers"], /x-classclavis-session/);
   const bad = res(); await figureHandler(req({ method: "OPTIONS", headers: { origin: "https://evil.example" } }), bad);
   assert.equal(bad.status, 403); assert.equal(bad.headers["Access-Control-Allow-Origin"], undefined);
 });

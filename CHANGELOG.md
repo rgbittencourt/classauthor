@@ -8,6 +8,13 @@ Segue o [Versionamento Semântico](https://semver.org/lang/pt-BR/) (MAIOR.MENOR.
 
 A versão aparece no rodapé do aplicativo, em `GET /api/health` (campo `version`), em `package.json` e em `src/version.js`. O teste `tests/version.test.mjs` garante que os quatro lugares dizem o mesmo número.
 
+## 1.24.0 · 04/12/2026 · operações do ClassAtelier protegidas pela licença
+
+- As ações de figuras, slides, legendas e resumo de vídeo deixam de usar a exceção temporária baseada somente na origem.
+- Essas operações agora exigem uma sessão válida destinada ao ClassAtelier, emitida e revalidada pelo ClassClavis.
+- O pré-voo CORS passa a autorizar explicitamente o cabeçalho de sessão do ClassClavis.
+- Demais operações continuam aceitando exclusivamente sessões destinadas ao ClassAuthor; uma sessão de outra ferramenta não amplia permissões.
+
 ## 1.23.2 · 04/12/2026 · capa rolável e validação sem portaria intermitente
 
 - Corrige a folha `studio-ui.css`, carregada depois do estilo principal, que reintroduzia o bloqueio da rolagem.

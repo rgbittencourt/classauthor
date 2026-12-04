@@ -26,9 +26,9 @@ Uma licença revogada ou encerrada produz bloqueio de autorização. Uma indispo
 
 O diagnóstico `GET /api/health` permanece público para monitoramento e não executa autoria, geração, exportação ou alteração de dados.
 
-### Compatibilidade temporária com o ClassAtelier
+### Integração licenciada com o ClassAtelier
 
-Quatro ações que o ClassAtelier publicado já pede ao servidor do ClassAuthor — `figure`, `slides`, `captions` e `videosummary` — preservam temporariamente a política anterior de origem permitida mais `AULA_ACCESS_CODE` ou chave própria. Elas não abrem o estúdio, não liberam planejamento, geração de aula, exportação ou demais rotas do ClassAuthor. Essa exceção deve ser removida quando a CAPA do ClassAtelier transportar e validar sua própria sessão ClassClavis; bloqueá-la antes dessa etapa interromperia funções atualmente em produção.
+Quatro ações que o ClassAtelier pede ao servidor do ClassAuthor — `figure`, `slides`, `captions` e `videosummary` — exigem uma sessão válida destinada ao próprio ClassAtelier. A sessão é emitida pelo ClassClavis depois da entrada pelo ClassAtrium e é revalidada antes da operação. A origem permitida e o `AULA_ACCESS_CODE` ou a chave própria continuam cumprindo suas finalidades específicas, mas nenhum deles substitui a licença. A antiga exceção temporária foi removida na versão 1.24.0.
 
 ## Configuração
 
