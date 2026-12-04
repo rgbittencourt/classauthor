@@ -11,7 +11,7 @@ test("assets locais do shell usam caminhos relativos em GitHub Pages de projeto"
 
   assert.ok(localReferences.length > 0, "o shell deve manter assets locais");
   assert.ok(localReferences.every((reference) => !reference.startsWith("/")), "assets locais não devem apontar para a raiz do domínio");
-  assert.equal(appScript, "./bootstrap.js?v=20261204-classclavis");
+  assert.equal(appScript, "./bootstrap.js?v=20261204-scroll2");
   assert.equal(new URL(appScript, "https://rgbittencourt.github.io/classauthor/").pathname, "/classauthor/bootstrap.js");
   assert.equal(new URL(appScript, "https://example.test/").pathname, "/bootstrap.js");
 });

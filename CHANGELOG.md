@@ -8,6 +8,12 @@ Segue o [Versionamento Semântico](https://semver.org/lang/pt-BR/) (MAIOR.MENOR.
 
 A versão aparece no rodapé do aplicativo, em `GET /api/health` (campo `version`), em `package.json` e em `src/version.js`. O teste `tests/version.test.mjs` garante que os quatro lugares dizem o mesmo número.
 
+## 1.23.2 · 04/12/2026 · capa rolável e validação sem portaria intermitente
+
+- Corrige a folha `studio-ui.css`, carregada depois do estilo principal, que reintroduzia o bloqueio da rolagem.
+- A capa volta a ocupar a viewport e rola internamente quando seu conteúdo é maior que a janela.
+- Durante a confirmação automática aparece somente “Validando seu acesso…”. A orientação para entrar pelo Atrium aparece apenas quando a autorização realmente falha.
+
 ## 1.23.1 · 04/12/2026 · rolagem de segurança
 
 - O workspace deixa de bloquear simultaneamente a rolagem do documento, do corpo e do contêiner principal.
