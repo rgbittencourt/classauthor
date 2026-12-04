@@ -8,6 +8,12 @@ Segue o [Versionamento Semântico](https://semver.org/lang/pt-BR/) (MAIOR.MENOR.
 
 A versão aparece no rodapé do aplicativo, em `GET /api/health` (campo `version`), em `package.json` e em `src/version.js`. O teste `tests/version.test.mjs` garante que os quatro lugares dizem o mesmo número.
 
+## 1.23.1 · 04/12/2026 · rolagem de segurança
+
+- O workspace deixa de bloquear simultaneamente a rolagem do documento, do corpo e do contêiner principal.
+- As três colunas continuam com rolagem independente, mas a página inteira passa a oferecer uma rolagem de segurança quando a janela é menor ou o gesto ocorre fora da coluna central.
+- Corrige a tela que podia parecer travada depois do percurso ClassClavis → ClassAtrium → ClassAuthor.
+
 ## 1.23.0 · 04/12/2026 · acesso licenciado pelo ClassClavis
 
 - O endereço direto mostra somente a portaria e orienta a entrada pelo ClassAtrium.

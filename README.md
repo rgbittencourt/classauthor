@@ -4,11 +4,11 @@ Aplicação para transformar um briefing de curso em uma trilha semanal de aulas
 
 ## Versão
 
-Versão atual: **1.23.0** (Versionamento Semântico). O histórico está em [`CHANGELOG.md`](CHANGELOG.md); o número aparece no rodapé do aplicativo e em `/api/health`.
+Versão atual: **1.23.1** (Versionamento Semântico). O histórico está em [`CHANGELOG.md`](CHANGELOG.md); o número aparece no rodapé do aplicativo e em `/api/health`.
 
 ## Licença de uso pelo ClassClavis
 
-Desde a versão 1.23.0, o estúdio deve ser aberto pelo card do ClassAuthor no ClassAtrium. O endereço direto mostra somente a portaria: conhecer a URL não concede acesso. O ClassAtrium recebe do ClassClavis apenas os cards incluídos na licença do professor e entrega ao ClassAuthor uma concessão de lançamento de uso único, válida por até **5 minutos**. O ClassAuthor troca essa concessão por uma sessão exclusiva da ferramenta, válida por até **8 horas** e guardada apenas na aba do navegador.
+Desde a versão 1.23.0, o estúdio deve ser aberto pelo card do ClassAuthor no ClassAtrium. O endereço direto mostra somente a portaria: conhecer a URL não concede acesso. O ClassAtrium recebe do ClassClavis apenas os cards incluídos na licença do professor e entrega ao ClassAuthor uma concessão de lançamento de uso único, válida por até **5 minutos**. O ClassAuthor troca essa concessão por uma sessão exclusiva da ferramenta. Para professores licenciados, ela vale até **8 horas**; para o único proprietário do Ecossistema Class, ela é permanente. A concessão de cinco minutos é apenas a passagem descartável e não limita o acesso do proprietário.
 
 Todas as operações de `/api`, exceto o diagnóstico público `/api/health`, enviam essa sessão e são revalidadas no ClassClavis pelo servidor. Se a licença for revogada, encerrada ou estiver fora do período, a próxima operação é bloqueada mesmo que a tela já estivesse aberta. `AULA_ACCESS_CODE` continua tendo outra finalidade: autorizar o consumo das chaves de IA mantidas pelo servidor. Ele não substitui a licença e informar uma chave própria de IA também não contorna o ClassClavis.
 

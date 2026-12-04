@@ -369,12 +369,12 @@ body.welcome-active .recovery-dock{display:none!important}
 }
 
 @media(min-width:901px){
-  body.workspace-active{overflow:hidden}
+  body.workspace-active{overflow-x:hidden;overflow-y:auto}
   .form-column>.intro{max-width:none;flex:0 0 auto;margin:0 0 28px;padding:0}
 }
 
 @media(min-width:901px){
-  html.workspace-active,html.workspace-active body{overflow:hidden}
+  html.workspace-active,html.workspace-active body{overflow-x:hidden;overflow-y:auto}
 }
 
 
@@ -390,10 +390,10 @@ body.welcome-active .recovery-dock{display:none!important}
 }
 
 
-/* Fallback contra rolagem global residual: o workspace desktop fica preso à viewport. */
+/* Rolagem de segurança: as colunas continuam independentes, mas a página nunca fica presa. */
 @media(min-width:901px){
-  html:has(body:not(.welcome-active)),html:has(body:not(.welcome-active)) body{overflow:hidden}
-  html:has(body:not(.welcome-active)) .page-shell{height:100vh;overflow:hidden}
+  html:has(body:not(.welcome-active)),html:has(body:not(.welcome-active)) body{overflow-x:hidden;overflow-y:auto}
+  html:has(body:not(.welcome-active)) .page-shell{height:auto;min-height:100vh;overflow:visible}
 }
 
 
