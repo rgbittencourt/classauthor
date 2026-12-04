@@ -43,7 +43,7 @@ const host = process.env.HOST || "127.0.0.1";
 
 app.use(express.json({ limit: "4mb" }));
 // Unidade do curso ("aula" ou "semana") vale para todas as rotas da API.
-app.use("/api", (req, res, next) => withUnit(() => next())(req, res));
+app.use("/api", (req, res, next) => req.path === "/health" ? next() : withUnit(() => next())(req, res));
 app.use(express.static(publicDir, { etag: true }));
 
 app.get("/api/health", async (_req, res) => {

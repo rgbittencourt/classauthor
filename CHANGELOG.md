@@ -8,6 +8,15 @@ Segue o [Versionamento Semântico](https://semver.org/lang/pt-BR/) (MAIOR.MENOR.
 
 A versão aparece no rodapé do aplicativo, em `GET /api/health` (campo `version`), em `package.json` e em `src/version.js`. O teste `tests/version.test.mjs` garante que os quatro lugares dizem o mesmo número.
 
+## 1.23.0 · 04/12/2026 · acesso licenciado pelo ClassClavis
+
+- O endereço direto mostra somente a portaria e orienta a entrada pelo ClassAtrium.
+- A concessão curta de lançamento é trocada por uma sessão exclusiva do ClassAuthor, mantida apenas na aba.
+- As operações do estúdio revalidam a sessão no ClassClavis, inclusive quando o professor usa chave própria de IA.
+- Quatro ações já consumidas pelo ClassAtelier preservam temporariamente a política anterior até a proteção da CAPA do editor, evitando quebrar funções em produção.
+- Revogar ou encerrar a licença bloqueia novas operações sem confundir licença com o código que autoriza as chaves de IA do servidor.
+- O manual esclarece os 5 minutos da concessão e as até 8 horas da sessão da ferramenta.
+
 ## 1.22.1 · 02/12/2026 · barra inferior oficial do Ecossistema Class
 
 - Barra inferior ajustada integralmente ao padrão visual aprovado no ClassAtelier, preservando os créditos do ClassAuthor.

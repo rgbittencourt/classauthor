@@ -4,7 +4,17 @@ Aplicação para transformar um briefing de curso em uma trilha semanal de aulas
 
 ## Versão
 
-Versão atual: **1.22.1** (Versionamento Semântico). O histórico está em [`CHANGELOG.md`](CHANGELOG.md); o número aparece no rodapé do aplicativo e em `/api/health`.
+Versão atual: **1.23.0** (Versionamento Semântico). O histórico está em [`CHANGELOG.md`](CHANGELOG.md); o número aparece no rodapé do aplicativo e em `/api/health`.
+
+## Licença de uso pelo ClassClavis
+
+Desde a versão 1.23.0, o estúdio deve ser aberto pelo card do ClassAuthor no ClassAtrium. O endereço direto mostra somente a portaria: conhecer a URL não concede acesso. O ClassAtrium recebe do ClassClavis apenas os cards incluídos na licença do professor e entrega ao ClassAuthor uma concessão de lançamento de uso único, válida por até **5 minutos**. O ClassAuthor troca essa concessão por uma sessão exclusiva da ferramenta, válida por até **8 horas** e guardada apenas na aba do navegador.
+
+Todas as operações de `/api`, exceto o diagnóstico público `/api/health`, enviam essa sessão e são revalidadas no ClassClavis pelo servidor. Se a licença for revogada, encerrada ou estiver fora do período, a próxima operação é bloqueada mesmo que a tela já estivesse aberta. `AULA_ACCESS_CODE` continua tendo outra finalidade: autorizar o consumo das chaves de IA mantidas pelo servidor. Ele não substitui a licença e informar uma chave própria de IA também não contorna o ClassClavis.
+
+Há uma compatibilidade temporária, explicitamente limitada, para as quatro ações que o ClassAtelier publicado já consome (`figure`, `slides`, `captions` e `videosummary`). Elas continuam exigindo a origem permitida e `AULA_ACCESS_CODE` ou chave própria. A exceção não abre o estúdio nem libera as demais APIs e será removida quando o ClassAtelier receber sua própria sessão ClassClavis.
+
+Em desenvolvimento local, a proteção fica desligada. Na Vercel, ela é ligada automaticamente. `CLASSCLAVIS_ENFORCE=false` desliga explicitamente a integração e deve ser usado somente para diagnóstico controlado; `CLASSCLAVIS_ENFORCE=true` força a integração em qualquer ambiente. `CLASSCLAVIS_API_URL` permite apontar para outra implantação do ClassClavis e, se estiver vazio, usa a homologação oficial. A explicação completa dos tempos e de quando cada contagem começa está em [PRAZOS-E-VALIDADES.md](https://github.com/rgbittencourt/classclavis/blob/main/docs/PRAZOS-E-VALIDADES.md).
 
 ## Manual
 
