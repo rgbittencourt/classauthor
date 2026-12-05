@@ -170,7 +170,6 @@ body.welcome-active { background: #faf9f6; }
 .welcome-brand .wordmark, .welcome-brand .wordmark b { color: var(--navy); font-size: 32px; }
 .welcome-brand .wordmark i { color: #a68040; }
 .welcome-brand small { font-size: 10px; letter-spacing: .1em; color: #738090; }
-.studio-test-label { font-size: 10px; font-weight: 600; letter-spacing: .1em; color: #7e7159; padding: 8px 11px; border: 1px solid #e3d8c4; border-radius: 4px; }
 .welcome-editorial { padding: 25px 0 0; align-self: start; }
 .welcome-editorial > .eyebrow { color: #9b793e; font-size: 11px; letter-spacing: .17em; }
 .welcome-editorial h1 { margin: 24px 0; color: var(--navy); font-family: var(--display-font); font-size: clamp(46px,4.3vw,68px); font-weight: 400; line-height: 1.06; letter-spacing: -.045em; }
@@ -416,7 +415,6 @@ body.studio-ready #result-alert:not(.hidden) { margin: 0 0 18px; padding: 12px 1
   .welcome-masthead { flex-wrap: wrap; gap: 15px; padding-bottom: 19px; }
   .welcome-brand .wordmark, .welcome-brand .wordmark b { font-size: 27px; }
   .welcome-brand small { font-size: 8px; }
-  .studio-test-label { font-size: 8px; padding: 6px 8px; }
   .welcome-editorial h1 { font-size: 42px; margin: 18px 0; }
   .welcome-editorial > p:not(.eyebrow) { font-size: 13px; }
   .welcome-editorial .welcome-quick-note { font-size: 10px; }

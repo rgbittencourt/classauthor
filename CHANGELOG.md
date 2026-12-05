@@ -8,6 +8,13 @@ Segue o [Versionamento Semântico](https://semver.org/lang/pt-BR/) (MAIOR.MENOR.
 
 A versão aparece no rodapé do aplicativo, em `GET /api/health` (campo `version`), em `package.json` e em `src/version.js`. O teste `tests/version.test.mjs` garante que os quatro lugares dizem o mesmo número.
 
+## 1.25.2 · 05/12/2026 · design principal de produção
+
+- Promove formalmente o redesenho do estúdio a interface principal do ClassAuthor.
+- Remove da aba, da capa e do cabeçalho as expressões “teste” e “nova proposta”.
+- Mantém intactas as funcionalidades, os dados, os fluxos e a compatibilidade dos projetos.
+- Adota o subtítulo definitivo **estúdio de autoria pedagógica**.
+
 ## 1.25.1 · 05/12/2026 · manual de acesso e permanência do proprietário
 
 - Corrige o manual incorporado para registrar que a sessão do único proprietário é permanente e fica em `localStorage`.
