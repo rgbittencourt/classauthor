@@ -8,6 +8,12 @@ Segue o [Versionamento Semântico](https://semver.org/lang/pt-BR/) (MAIOR.MENOR.
 
 A versão aparece no rodapé do aplicativo, em `GET /api/health` (campo `version`), em `package.json` e em `src/version.js`. O teste `tests/version.test.mjs` garante que os quatro lugares dizem o mesmo número.
 
+## 1.25.1 · 05/12/2026 · manual de acesso e permanência do proprietário
+
+- Corrige o manual incorporado para registrar que a sessão do único proprietário é permanente e fica em `localStorage`.
+- Mantém até oito horas e `sessionStorage` apenas para as demais pessoas licenciadas.
+- Acrescenta ao manual a captura atual da portaria publicada e preserva a distinção entre concessão de cinco minutos, sessão, licença e código de IA.
+
 ## 1.25.0 · 04/12/2026 · abertura licenciada do ClassAtelier
 
 - Os botões que abrem o ClassAtelier validam no ClassClavis se a pessoa também possui licença do editor.
